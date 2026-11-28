@@ -4,8 +4,8 @@
 
 Biller yra sąskaitų išrašymo sistemos serverio dalis: REST API, kuri saugo naudotojus, pardavėjus,
 pirkėjus, prekes, sąskaitų serijas ir sąskaitas, ir kuria sąskaitų faktūrų bei atliktų darbų aktų
-PDF dokumentus lietuvių ir anglų kalbomis. Sistema turi vieną savininką ir veikia per Docker Compose
-mažame Linux kompiuteryje.
+PDF dokumentus lietuvių ir anglų kalbomis. Sistema turi kelis naudotojus, kurių kiekvienas turi
+savo pardavėjus, pirkėjus ir prekes, ir veikia per Docker Compose mažame Linux kompiuteryje.
 
 Šis failas yra [README.md](../README.md) vertimas. Komandos, keliai ir pavadinimai palikti tokie,
 kokie yra angliškame faile.

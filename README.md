@@ -3,8 +3,9 @@
 [Lietuviškai](docs/README_lt.md)
 
 Biller is an invoicing backend: a REST API that keeps users, sellers, customers, items, invoice
-series and invoices, and makes invoice and job-done-act PDFs in Lithuanian and English. It has one
-owner and runs in Docker Compose on a small Linux PC.
+series and invoices, and makes invoice and job-done-act PDFs in Lithuanian and English. It has several
+users, each with their own sellers, customers and items, and runs in Docker Compose on a small
+Linux PC.
 
 ## The four repos
 

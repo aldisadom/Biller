@@ -1,7 +1,7 @@
 # Biller
 
-Invoicing backend: REST API plus invoice and act PDFs (LT, EN). One owner, runs in docker compose
-on a small Linux PC.
+Invoicing backend: REST API plus invoice and act PDFs (LT, EN). Several users, each with their own
+sellers, customers and items; runs in docker compose on a small Linux PC.
 
 ## Stack
 - .NET 10 Web API, Dapper with raw SQL on PostgreSQL 16, Liquibase SQL changesets in `migrations/sql/`.
@@ -21,15 +21,15 @@ on a small Linux PC.
 
 ## Conventions
 - Keep it simple. Before writing a plan, code or a fix, ask: can this be made simpler? Fewer
-  types, layers, options, checks and steps. Handle what one owner on one machine actually meets.
+  types, layers, options, checks and steps. Handle what a few users on one machine actually meet.
   Leave out cases that need an unusual setup or concurrent requests, and say in one line what was
   left out. A small known gap is better than code that guards against it.
 - Make changes in this checkout (and the siblings' own checkouts), on the issue's branch. Don't
   create git worktrees: no `git worktree add`, no `EnterWorktree`, no agents with
   `isolation: "worktree"`.
 - A write that touches several rows or tables is one SQL statement (data-modifying CTE).
-- Race conditions are low risk: one owner, and at most about 1 request per second creates invoices
-  for the same customer. So no explicit transactions or row locks (`FOR UPDATE`): a single statement
+- Race conditions are almost impossible: each user works only on their own sellers, customers and
+  items, and at most about 1 request per second creates invoices for the same customer. So no explicit transactions or row locks (`FOR UPDATE`): a single statement
   is enough. Accepted on purpose: a series update at the same time as an invoice create in that
   series (any of its customers) can set `next_number` to a number just taken. The unique index on
   `(series_id, invoice_number)` then fails the next create instead of saving a duplicate number.
