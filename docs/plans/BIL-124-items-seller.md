@@ -576,6 +576,17 @@ again on the preview package before the PR.
 
 ## Step 9: Integration tests (BillioIntegrationTest, same branch name)
 
+Done on 7.0.0-preview.20: `run-integration.sh --repeat 3`, 290 passed, 0 failed in each run.
+Different from below: the tests that add their own user, seller and customers wait for
+`Invoice_BeforeTests_DBEmpty` (it waits for every count test), and `ItemGetAllForCustomer_Valid_Success`
+stays next to the new `ItemGetAllForSeller_Valid_Success`, checking the customers-only rule on the
+shared items after `ItemUpdate_Valid_Success` turns it over. `CustomerDelete_WhenHaveSeller_Fail`
+(not in the list below) is removed: it expected `invoice_customers_id` for a customer with items,
+and with items on the seller it deleted a shared customer. `CustomerDelete_WhenListedOnItem_Success`
+checks Alfa's version list (`GetVersions(id, Beta)` of the deleted Beta would still list Beta's own
+version). The series' next number isn't checked in the failing invoice tests; they check that no
+invoice was added and that an updated invoice is unchanged.
+
 Package `BillerContracts.Clients` 7.0.0 (the preview while working). Tests that add items or users
 run after the tests that count them (`[DependsOn]`, `docs/review-evals.md` 15).
 
@@ -661,7 +672,7 @@ run after the tests that count them (`[DependsOn]`, `docs/review-evals.md` 15).
    has `customer_id`, `item_versions` has no `customer_id`, and the item's newest version is its
    default; after the update again `items` has `seller_id`, `version` and `customers_only`, and
    `item_customers` is back (empty). Then `run-integration.sh --repeat 3`.
-   Done 2026-11-29 except the integration run (waits for step 9): seeded, customer price 8 set twice
+   Done 2026-11-29 (integration run: step 9): seeded, customer price 8 set twice
    (one version), price 0 gave 400, rename added v3 (default) and v4 (customer); the rollback copied
    v3 as v5, `items` got `customer_id` back; the update brought `seller_id`, `version` (5) and
    `customers_only` back, with `item_customers` empty.
