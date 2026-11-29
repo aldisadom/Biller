@@ -29,8 +29,8 @@ public class ItemVersionListResponseExample : IExamplesProvider<ItemVersionListR
                 new ItemVersionResponse()
                 {
                     Version = 2,
-                    Name = "Iron throne, melted swords",
-                    Price = 999999999999999m,
+                    Name = "Iron throne",
+                    Price = 450000m,
                     ChangedDate = new DateTime(2026, 11, 10, 14, 30, 0, DateTimeKind.Utc),
                     CustomerId = Guid.NewGuid()
                 }
