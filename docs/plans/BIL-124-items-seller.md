@@ -661,6 +661,10 @@ run after the tests that count them (`[DependsOn]`, `docs/review-evals.md` 15).
    has `customer_id`, `item_versions` has no `customer_id`, and the item's newest version is its
    default; after the update again `items` has `seller_id`, `version` and `customers_only`, and
    `item_customers` is back (empty). Then `run-integration.sh --repeat 3`.
+   Done 2026-11-29 except the integration run (waits for step 9): seeded, customer price 8 set twice
+   (one version), price 0 gave 400, rename added v3 (default) and v4 (customer); the rollback copied
+   v3 as v5, `items` got `customer_id` back; the update brought `seller_id`, `version` (5) and
+   `customers_only` back, with `item_customers` empty.
 3. On a copy of production: save `GET /items`, `GET /invoices` (all pages) and every invoice PDF as
    text; migrate; save again and diff. Expected: items show `SellerId`, `CustomersOnly` false and
    empty `Customers` instead of `CustomerId`, versions a null `CustomerId`; invoices and PDFs
