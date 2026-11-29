@@ -10,7 +10,7 @@ public class ItemAddValidatorTest
 
     private static ItemAddRequest ValidRequest() => new()
     {
-        CustomerId = Guid.NewGuid(),
+        SellerId = Guid.NewGuid(),
         Name = "Test Item",
         Price = 9.99m,
         Quantity = 10
@@ -31,7 +31,7 @@ public class ItemAddValidatorTest
 
     public static IEnumerable<TheoryDataRow<Action<ItemAddRequest>, string>> GetEmptyRequiredFieldTestData()
     {
-        yield return new(r => r.CustomerId = Guid.Empty, nameof(ItemAddRequest.CustomerId)) { Label = "empty customer id is rejected" };
+        yield return new(r => r.SellerId = Guid.Empty, nameof(ItemAddRequest.SellerId)) { Label = "empty seller id is rejected" };
         yield return new(r => r.Name = string.Empty, nameof(ItemAddRequest.Name)) { Label = "empty name is rejected" };
     }
 

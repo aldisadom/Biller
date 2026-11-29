@@ -25,6 +25,7 @@ public class ItemController : ControllerBase
     private readonly IValidator<ItemAddRequest> _validatorAdd;
     private readonly IValidator<ItemUpdateRequest> _validatorUpdate;
     private readonly IValidator<ItemGetRequest> _validatorGet;
+    private readonly IValidator<ItemCustomerRequest> _validatorCustomer;
 
     /// <summary>
     /// Constructor
@@ -34,9 +35,10 @@ public class ItemController : ControllerBase
     /// <param name="validatorAdd"></param>
     /// <param name="validatorUpdate"></param>
     /// <param name="validatorGet"></param>
+    /// <param name="validatorCustomer"></param>
     public ItemController(IItemService itemService, ILogger<ItemController> logger,
         IValidator<ItemAddRequest> validatorAdd, IValidator<ItemUpdateRequest> validatorUpdate,
-        IValidator<ItemGetRequest> validatorGet)
+        IValidator<ItemGetRequest> validatorGet, IValidator<ItemCustomerRequest> validatorCustomer)
     {
         _itemService = itemService;
         _logger = logger;
@@ -44,13 +46,15 @@ public class ItemController : ControllerBase
         _validatorAdd = validatorAdd;
         _validatorUpdate = validatorUpdate;
         _validatorGet = validatorGet;
+        _validatorCustomer = validatorCustomer;
     }
 
     /// <summary>
-    /// Get one item, with the name and price of its latest version or of the version asked for
+    /// Get one item, with the name and price of its default version or of the version asked for, and
+    /// the customers listed on it, each with the price it gets: its own, else the default price
     /// </summary>
     /// <param name="id">Items unique ID</param>
-    /// <param name="version">Version to get; the latest when empty</param>
+    /// <param name="version">Version to get; the default version when empty</param>
     /// <returns>item data</returns>
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(ItemResponse), StatusCodes.Status200OK)]
@@ -66,17 +70,19 @@ public class ItemController : ControllerBase
     }
 
     /// <summary>
-    /// Get every version of an item's name and price, oldest first
+    /// Get the versions of an item's name and price, oldest first: every version, or with a customer
+    /// the default versions and that customer's own
     /// </summary>
     /// <param name="id">Items unique ID</param>
+    /// <param name="customerId">Customer whose versions to list; every version when empty</param>
     /// <returns>the item's versions</returns>
     [HttpGet("{id}/versions")]
     [ProducesResponseType(typeof(ItemVersionListResponse), StatusCodes.Status200OK)]
     [SwaggerResponseExample(StatusCodes.Status200OK, typeof(ItemVersionListResponseExample))]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetVersions(Guid id)
+    public async Task<IActionResult> GetVersions(Guid id, [FromQuery] Guid? customerId = null)
     {
-        IEnumerable<ItemVersionModel> versions = await _itemService.GetVersions(id);
+        IEnumerable<ItemVersionModel> versions = await _itemService.GetVersions(id, customerId);
 
         ItemVersionListResponse result = new()
         {
@@ -88,7 +94,8 @@ public class ItemController : ControllerBase
     }
 
     /// <summary>
-    /// Gets one page of items (default page 1, 25 per page) and their total count
+    /// Gets one page of items (default page 1, 25 per page) and their total count. With a customer: the
+    /// items of its seller that it can use, at its own prices. The list leaves the customers empty.
     /// </summary>
     /// <param name="query">filtering and paging parameters</param>
     /// <returns>one page of items</returns>
@@ -144,6 +151,43 @@ public class ItemController : ControllerBase
         ItemModel itemModel = item.ToModel();
 
         await _itemService.Update(itemModel);
+
+        return NoContent();
+    }
+
+    /// <summary>
+    /// List a customer on an item, with its own price, or the default price when the price is empty
+    /// </summary>
+    /// <param name="id">item id</param>
+    /// <param name="customerId">customer id, of the item's seller</param>
+    /// <param name="request">the customer's price</param>
+    /// <returns></returns>
+    [HttpPut("{id}/customers/{customerId}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [SwaggerRequestExample(typeof(ItemCustomerRequest), typeof(ItemCustomerRequestExample))]
+    public async Task<IActionResult> SetCustomer(Guid id, Guid customerId, ItemCustomerRequest request)
+    {
+        _validatorCustomer.CheckValidation(request);
+
+        await _itemService.SetCustomer(id, customerId, request.Price);
+
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Remove a customer from an item
+    /// </summary>
+    /// <param name="id">item id</param>
+    /// <param name="customerId">customer id</param>
+    /// <returns></returns>
+    [HttpDelete("{id}/customers/{customerId}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RemoveCustomer(Guid id, Guid customerId)
+    {
+        await _itemService.RemoveCustomer(id, customerId);
 
         return NoContent();
     }

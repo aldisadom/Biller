@@ -7,17 +7,19 @@ namespace Application.MappingProfiles;
 
 public static class ItemModelExtensions
 {
-    // No Version: it is read only. ItemRepository.Add writes version 1, and Update the latest + 1
-    // when the name or price changes.
+    // No Version: it is read only. ItemRepository.Add writes version 1, and Update the next number
+    // when the name or price changes. Customers are mapped too; the repository ignores them on add and update.
     public static ItemEntity ToEntity(this ItemModel from)
     {
         return new ItemEntity
         {
             Id = from.Id,
-            CustomerId = from.CustomerId,
+            SellerId = from.SellerId,
             Name = from.Name,
             Price = from.Price,
-            Quantity = from.Quantity
+            Quantity = from.Quantity,
+            CustomersOnly = from.CustomersOnly,
+            Customers = from.Customers.Select(c => c.ToEntity()).ToList()
         };
     }
 
@@ -26,11 +28,13 @@ public static class ItemModelExtensions
         return new ItemModel
         {
             Id = from.Id,
-            CustomerId = from.CustomerId,
+            SellerId = from.SellerId,
             Name = from.Name,
             Price = from.Price,
             Quantity = from.Quantity,
-            Version = from.Version
+            Version = from.Version,
+            CustomersOnly = from.CustomersOnly,
+            Customers = from.Customers.Select(c => c.ToModel()).ToList()
         };
     }
 
@@ -38,10 +42,11 @@ public static class ItemModelExtensions
     {
         return new ItemModel
         {
-            CustomerId = from.CustomerId,
+            SellerId = from.SellerId,
             Name = from.Name,
             Price = from.Price,
-            Quantity = from.Quantity
+            Quantity = from.Quantity,
+            CustomersOnly = from.CustomersOnly
         };
     }
 
@@ -52,7 +57,8 @@ public static class ItemModelExtensions
             Id = from.Id,
             Name = from.Name,
             Price = from.Price,
-            Quantity = from.Quantity
+            Quantity = from.Quantity,
+            CustomersOnly = from.CustomersOnly
         };
     }
 
@@ -61,11 +67,40 @@ public static class ItemModelExtensions
         return new ItemResponse
         {
             Id = from.Id,
-            CustomerId = from.CustomerId,
+            SellerId = from.SellerId,
             Name = from.Name,
             Price = from.Price,
             Quantity = from.Quantity,
-            Version = from.Version
+            Version = from.Version,
+            CustomersOnly = from.CustomersOnly,
+            Customers = from.Customers.Select(c => c.ToResponse()).ToList()
+        };
+    }
+
+    public static ItemCustomerEntity ToEntity(this ItemCustomerModel from)
+    {
+        return new ItemCustomerEntity
+        {
+            CustomerId = from.CustomerId,
+            Price = from.Price
+        };
+    }
+
+    public static ItemCustomerModel ToModel(this ItemCustomerEntity from)
+    {
+        return new ItemCustomerModel
+        {
+            CustomerId = from.CustomerId,
+            Price = from.Price
+        };
+    }
+
+    public static ItemCustomerResponse ToResponse(this ItemCustomerModel from)
+    {
+        return new ItemCustomerResponse
+        {
+            CustomerId = from.CustomerId,
+            Price = from.Price
         };
     }
 
@@ -76,7 +111,8 @@ public static class ItemModelExtensions
             Version = from.Version,
             Name = from.Name,
             Price = from.Price,
-            ChangedDate = from.ChangedDate
+            ChangedDate = from.ChangedDate,
+            CustomerId = from.CustomerId
         };
     }
 
@@ -87,7 +123,8 @@ public static class ItemModelExtensions
             Version = from.Version,
             Name = from.Name,
             Price = from.Price,
-            ChangedDate = from.ChangedDate
+            ChangedDate = from.ChangedDate,
+            CustomerId = from.CustomerId
         };
     }
 }

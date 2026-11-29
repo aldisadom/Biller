@@ -133,7 +133,7 @@ cmd_seed() {
   seller="$(post sellers "{\"userId\":\"$user\",\"email\":\"seller$tag@casterlyrock.com\",\"companyName\":\"Lannister gold\",\"companyNumber\":\"123\",\"street\":\"Lion st\",\"city\":\"Casterly Rock\",\"state\":\"Westerlands\",\"phone\":\"+1\",\"bankName\":\"Iron bank\",\"bankNumber\":\"LT01\"}")" || die "adding the seller failed"
   series="$(post series "{\"sellerId\":\"$seller\",\"name\":\"WF\"}")" || die "adding the series failed"
   customer="$(post customers "{\"sellerId\":\"$seller\",\"email\":\"ned$tag@winterfell.com\",\"companyName\":\"Winterfell\",\"companyNumber\":\"456\",\"street\":\"North st\",\"city\":\"Winterfell\",\"state\":\"North\",\"phone\":\"+2\",\"seriesId\":\"$series\"}")" || die "adding the customer failed"
-  item="$(post items "{\"customerId\":\"$customer\",\"name\":\"Iron throne\",\"price\":10,\"quantity\":5}")" || die "adding the item failed"
+  item="$(post items "{\"sellerId\":\"$seller\",\"name\":\"Iron throne\",\"price\":10,\"quantity\":5}")" || die "adding the item failed"
   invoice="$(post invoices "{\"userId\":\"$user\",\"sellerId\":\"$seller\",\"customerId\":\"$customer\",\"items\":[{\"id\":\"$item\",\"quantity\":2}],\"comments\":\"Lannisters pay their debts\",\"dueDate\":\"$due\",\"createdDate\":\"$today\"}")" || die "adding the invoice failed"
   echo "user=$user"
   echo "seller=$seller"

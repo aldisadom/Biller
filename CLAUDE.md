@@ -40,6 +40,10 @@ sellers, customers and items; runs in docker compose on a small Linux PC.
   name and price. The total is computed from the invoice items. Editing an item must not change an
   existing invoice or its PDF: a name or price edit adds a row to `item_versions`, whose rows are
   never updated, and `PUT /invoices` never moves an invoice item to another version by itself. An
+  item belongs to a seller. `items.version` is its default version; a customer's own price is a
+  version too, with the customer on it (`item_versions.customer_id`) and the default's name, so a
+  rename adds a version for the default and one for each customer with its own price, in one
+  statement. A customer sees and uses only the default versions and its own. An
   item that an invoice uses can't be deleted (400). The series name isn't copied, so a series with
   invoices can't be renamed.
 - Mirror the Item feature when adding a layer. Map every property by hand. Two exceptions:

@@ -140,8 +140,9 @@ From the issue (the user's), with what the code adds:
     - `DELETE /items/{id}/customers/{customerId}`: 204; 404 for an unknown item. A customer that
       isn't listed: nothing to remove, still 204 (no extra query or message).
     - `GET /items/{id}` returns the default version (or `?version=`, any version: it is the
-      seller's own view of its item) and `Customers`: each listed customer with its own price, or a
-      null price for the default, ordered by company name. List responses leave `Customers` empty:
+      seller's own view of its item) and `Customers`: each listed customer with the price it gets
+      (always set: its own, else the default version's; changed on 2026-11-29 from a null price for
+      the default), ordered by company name. List responses leave `Customers` empty:
       a list asked for one customer must not carry the other customers' prices, no list page shows
       them, and it saves a query per page.
     - `GET /items?sellerId=&customerId=`, both optional. `sellerId`: that seller's items. With
@@ -207,6 +208,9 @@ Added by this plan:
 
 ## Step 1: BillerContracts 7.0.0
 
+Done on BillerContracts branch `BIL-124-items-seller`, PR aldisadom/BillerContracts#24. Build 0
+warnings, 92 tests pass. Published as `7.0.0-preview.20`; Biller references it.
+
 - `Requests/Item/ItemAddRequest`: `CustomerId` → `Guid SellerId`; add `bool CustomersOnly`.
 - `Requests/Item/ItemUpdateRequest`: add `bool CustomersOnly`.
 - `Requests/Item/ItemGetRequest`: add `Guid? SellerId`. `CustomerId` stays (decision 10 says what
@@ -214,7 +218,8 @@ Added by this plan:
 - New `Requests/Item/ItemCustomerRequest`: `decimal? Price`.
 - `Responses/Item/ItemResponse`: `CustomerId` → `Guid SellerId`; add `bool CustomersOnly` and
   `List<ItemCustomerResponse> Customers = []`.
-- New `Responses/Item/ItemCustomerResponse`: `Guid CustomerId`, `decimal? Price`.
+- New `Responses/Item/ItemCustomerResponse`: `Guid CustomerId`, `decimal Price` (the price the
+  customer gets, decision 10).
 - `Responses/Item/ItemVersionResponse`: add `Guid? CustomerId`.
 - `IItemClient` / `ItemClient`:
   - `Task SetCustomer(Guid id, Guid customerId, ItemCustomerRequest request)` → `PUT {id}/customers/{customerId}`.
@@ -231,6 +236,8 @@ Added by this plan:
   ("Order of work").
 
 ## Step 2: Migration 042 (`_add-db-migration`)
+
+Done: written as below (042 was the next free number). Not yet run on the test stack.
 
 `migrations/sql/042-Alter-table-items_seller_id_version_item_customers.sql` (the next free number
 when it is written):
@@ -300,9 +307,11 @@ price versions in `item_versions`: invoice items may name them.
 
 ## Step 3: Domain and Infrastructure
 
+Done, with the SQL below. The list's `countSql` shares the data query's whole `FROM … WHERE`.
+
 - `Domain/Entities/ItemEntity`: `CustomerId` → `SellerId`; add `bool CustomersOnly` and
   `List<ItemCustomerEntity> Customers = []` (filled by `Get(id, version)` only).
-- New `Domain/Entities/ItemCustomerEntity`: `Guid CustomerId`, `decimal? Price`.
+- New `Domain/Entities/ItemCustomerEntity`: `Guid CustomerId`, `decimal Price`.
 - `Domain/Entities/ItemVersionEntity`: add `Guid? CustomerId`.
 - `IItemRepository`:
   - `Get(Guid? sellerId, Guid? customerId, int page, int pageSize)` replaces `Get(Guid? customerId, …)`.
@@ -455,6 +464,8 @@ COALESCE(ii.version,
 
 ## Step 4: Application
 
+Done.
+
 - `Models/ItemModel`: `CustomerId` → `SellerId`; add `CustomersOnly` and
   `List<ItemCustomerModel> Customers = []`. New `Models/ItemCustomerModel` (`CustomerId`, `Price`).
   `Models/ItemVersionModel`: add `CustomerId`.
@@ -481,6 +492,8 @@ COALESCE(ii.version,
 
 ## Step 5: Validators
 
+Done.
+
 - `ItemAddValidator`: the `CustomerId` rule becomes `SellerId` NotEmpty, "Please specify seller Id".
 - `ItemGetValidator`: add `SellerId` NotEqual(`Guid.Empty`), "Please specify valid seller Id".
 - New `Item/ItemCustomerValidator`: `Price` > 0 when not null, "Please provide price that must be > 0"
@@ -489,6 +502,8 @@ COALESCE(ii.version,
   matches no version, so it lists the default versions only.
 
 ## Step 6: WebAPI
+
+Done.
 
 - `ItemController`: inject `IValidator<ItemCustomerRequest>`.
   - `GetVersions(Guid id, [FromQuery] Guid? customerId = null)`.
@@ -507,6 +522,8 @@ COALESCE(ii.version,
 
 ## Step 7: Rules, skills and READMEs
 
+Done; READMEs checked against the diff, nothing became wrong.
+
 - `CLAUDE.md`, "Conventions", after "a name or price edit adds a row to `item_versions`": "An item
   belongs to a seller. `items.version` is its default version; a customer's own price is a version
   too, with the customer on it (`item_versions.customer_id`) and the default's name, so a rename
@@ -522,6 +539,13 @@ COALESCE(ii.version,
   against the final diff.
 
 ## Step 8: Unit tests (`_write-tests`)
+
+Done: 963 pass. Different from below: `ItemEntity` is a record whose `Customers` list compares by
+reference, so `ItemServiceTest` matches the add and update entities with a `SameAs` helper that
+compares everything else (as `InvoiceServiceTest.Saved` does), and the mapping tests check
+`Customers` with `BeEquivalentTo` (the helper needs the same property type on both sides). Coverage
+measured with the temporary ProjectReference, Contracts left out: line 94.3%, branch 90.5%; measure
+again on the preview package before the PR.
 
 - `Application/Services/ItemServiceTest`: a strict `Mock<ICustomerService>` in the constructor.
   - `Get` returns the customers the repository gives; `Get(query)` passes `SellerId` and

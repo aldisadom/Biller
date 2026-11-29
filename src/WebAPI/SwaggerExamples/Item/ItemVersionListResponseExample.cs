@@ -31,7 +31,8 @@ public class ItemVersionListResponseExample : IExamplesProvider<ItemVersionListR
                     Version = 2,
                     Name = "Iron throne, melted swords",
                     Price = 999999999999999m,
-                    ChangedDate = new DateTime(2026, 11, 10, 14, 30, 0, DateTimeKind.Utc)
+                    ChangedDate = new DateTime(2026, 11, 10, 14, 30, 0, DateTimeKind.Utc),
+                    CustomerId = Guid.NewGuid()
                 }
             ]
         };

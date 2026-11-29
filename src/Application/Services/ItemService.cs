@@ -13,10 +13,12 @@ namespace Application.Services;
 public class ItemService : IItemService
 {
     private readonly IItemRepository _itemRepository;
+    private readonly ICustomerService _customerService;
 
-    public ItemService(IItemRepository itemRepository)
+    public ItemService(IItemRepository itemRepository, ICustomerService customerService)
     {
         _itemRepository = itemRepository;
+        _customerService = customerService;
     }
 
     public async Task<ItemModel> Get(Guid id, int? version)
@@ -29,9 +31,9 @@ public class ItemService : IItemService
         return itemEntity.ToModel();
     }
 
-    public async Task<IEnumerable<ItemVersionModel>> GetVersions(Guid id)
+    public async Task<IEnumerable<ItemVersionModel>> GetVersions(Guid id, Guid? customerId)
     {
-        List<ItemVersionEntity> versions = (await _itemRepository.GetVersions(id)).ToList();
+        List<ItemVersionEntity> versions = (await _itemRepository.GetVersions(id, customerId)).ToList();
 
         if (versions.Count == 0)
             throw new NotFoundException($"Item:{id} not found");
@@ -44,18 +46,37 @@ public class ItemService : IItemService
         int page = query?.Page ?? 1;
         var pageSize = query?.PageSize ?? PageSize.p25;
 
-        var (itemEntities, totalCount, returnedPage) = await _itemRepository.Get(query?.CustomerId, page, (int)pageSize);
+        var (itemEntities, totalCount, returnedPage) = await _itemRepository.Get(query?.SellerId, query?.CustomerId, page, (int)pageSize);
 
         return (itemEntities.Select(i => i.ToModel()), totalCount, returnedPage);
     }
 
-    public async Task CheckForCustomer(List<Guid> ids, Guid customerId)
+    // The customer can use an invoice item when its item is of the customer's seller, the customer is
+    // listed on it when it is customers-only, and the version is a default one or the customer's own.
+    public async Task CheckForCustomer(List<InvoiceItemModel> invoiceItems, Guid customerId)
     {
-        HashSet<Guid> ownItemIds = (await _itemRepository.GetIdsForCustomer(ids, customerId)).ToHashSet();
-        List<Guid> invalidIds = ids.Where(id => !ownItemIds.Contains(id)).ToList();
+        List<Guid> invalidIds = (await _itemRepository.GetIdsNotForCustomer(
+            invoiceItems.Select(ii => ii.ItemId).ToArray(),
+            invoiceItems.Select(ii => ii.Version).ToArray(),
+            customerId)).ToList();
 
         if (invalidIds.Count != 0)
             throw new ValidationException($"Items id {string.Join(" ", invalidIds)} is invalid for customer id {customerId}");
+    }
+
+    public async Task SetCustomer(Guid id, Guid customerId, decimal? price)
+    {
+        ItemModel item = await Get(id, null);
+        await _customerService.GetForSeller(customerId, item.SellerId);
+
+        await _itemRepository.SetCustomer(id, customerId, price);
+    }
+
+    public async Task RemoveCustomer(Guid id, Guid customerId)
+    {
+        await Get(id, null);
+
+        await _itemRepository.RemoveCustomer(id, customerId);
     }
 
     public async Task<Guid> Add(ItemModel item)

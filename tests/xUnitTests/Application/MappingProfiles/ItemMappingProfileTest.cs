@@ -16,19 +16,22 @@ public class ItemMappingProfileTest
         var from = new ItemModel
         {
             Id = Guid.NewGuid(),
-            CustomerId = Guid.NewGuid(),
+            SellerId = Guid.NewGuid(),
             Name = "ItemName",
             Quantity = 66,
             Price = 123.67M,
-            Version = 3
+            Version = 3,
+            CustomersOnly = true,
+            Customers = [new() { CustomerId = Guid.NewGuid(), Price = 45m }]
         };
 
         //Act
         var to = from.ToEntity();
 
         //Assert
-        HashSet<string> ignoreProperties = ["Version"];
+        HashSet<string> ignoreProperties = ["Version", "Customers"];
         MappingTestHelper.TestMapp(from, to, MapStyle.MappedAllTo, ignoreProperties);
+        to.Customers.Should().BeEquivalentTo(from.Customers);
 
         // A write never carries a version: the repository numbers them
         to.Version.Should().Be(0);
@@ -41,19 +44,21 @@ public class ItemMappingProfileTest
         var from = new ItemEntity
         {
             Id = Guid.NewGuid(),
-            CustomerId = Guid.NewGuid(),
+            SellerId = Guid.NewGuid(),
             Name = "ItemName",
             Quantity = 66,
             Price = 123.67M,
-            Version = 3
+            Version = 3,
+            CustomersOnly = true,
+            Customers = [new() { CustomerId = Guid.NewGuid(), Price = 45m }]
         };
-
 
         //Act
         var to = from.ToModel();
 
         //Assert
-        MappingTestHelper.TestMapp(from, to, MapStyle.MappedAllTo);
+        MappingTestHelper.TestMapp(from, to, MapStyle.MappedAllTo, ["Customers"]);
+        to.Customers.Should().BeEquivalentTo(from.Customers);
     }
 
     [Fact]
@@ -62,10 +67,11 @@ public class ItemMappingProfileTest
         //Arrange
         var from = new ItemAddRequest
         {
-            CustomerId = Guid.NewGuid(),
+            SellerId = Guid.NewGuid(),
             Name = "ItemName",
             Quantity = 66,
-            Price = 123.67M
+            Price = 123.67M,
+            CustomersOnly = true
         };
 
         //Act
@@ -84,7 +90,8 @@ public class ItemMappingProfileTest
             Id = Guid.NewGuid(),
             Name = "ItemName",
             Quantity = 66,
-            Price = 123.67M
+            Price = 123.67M,
+            CustomersOnly = true
         };
 
         //Act
@@ -101,12 +108,54 @@ public class ItemMappingProfileTest
         var from = new ItemModel
         {
             Id = Guid.NewGuid(),
-            CustomerId = Guid.NewGuid(),
+            SellerId = Guid.NewGuid(),
             Name = "ItemName",
             Quantity = 66,
             Price = 123.67M,
-            Version = 3
+            Version = 3,
+            CustomersOnly = true,
+            Customers = [new() { CustomerId = Guid.NewGuid(), Price = 45m }]
         };
+
+        //Act
+        var to = from.ToResponse();
+
+        //Assert
+        MappingTestHelper.TestMapp(from, to, MapStyle.MappedAllTo, ["Customers"]);
+        to.Customers.Should().BeEquivalentTo(from.Customers);
+    }
+
+    [Fact]
+    public void ToEntity_GivenCustomerModel_MapsAllProperties()
+    {
+        //Arrange
+        var from = new ItemCustomerModel { CustomerId = Guid.NewGuid(), Price = 45m };
+
+        //Act
+        var to = from.ToEntity();
+
+        //Assert
+        MappingTestHelper.TestMapp(from, to, MapStyle.MappedAllTo);
+    }
+
+    [Fact]
+    public void ToModel_GivenCustomerEntity_MapsAllProperties()
+    {
+        //Arrange
+        var from = new ItemCustomerEntity { CustomerId = Guid.NewGuid(), Price = 45m };
+
+        //Act
+        var to = from.ToModel();
+
+        //Assert
+        MappingTestHelper.TestMapp(from, to, MapStyle.MappedAllTo);
+    }
+
+    [Fact]
+    public void ToResponse_GivenCustomerModel_MapsAllProperties()
+    {
+        //Arrange
+        var from = new ItemCustomerModel { CustomerId = Guid.NewGuid(), Price = 45m };
 
         //Act
         var to = from.ToResponse();
@@ -124,7 +173,8 @@ public class ItemMappingProfileTest
             Version = 3,
             Name = "ItemName",
             Price = 123.67M,
-            ChangedDate = new DateTime(2026, 11, 10, 14, 30, 0, DateTimeKind.Utc)
+            ChangedDate = new DateTime(2026, 11, 10, 14, 30, 0, DateTimeKind.Utc),
+            CustomerId = Guid.NewGuid()
         };
 
         //Act
@@ -143,7 +193,8 @@ public class ItemMappingProfileTest
             Version = 3,
             Name = "ItemName",
             Price = 123.67M,
-            ChangedDate = new DateTime(2026, 11, 10, 14, 30, 0, DateTimeKind.Utc)
+            ChangedDate = new DateTime(2026, 11, 10, 14, 30, 0, DateTimeKind.Utc),
+            CustomerId = Guid.NewGuid()
         };
 
         //Act
