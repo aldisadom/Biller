@@ -638,6 +638,16 @@ run after the tests that count them (`[DependsOn]`, `docs/review-evals.md` 15).
 
 ## Step 10: BillerFrontEnd (its own `CLAUDE.md`; no comments or hint text without asking first)
 
+Done on 7.0.0-preview.20, as below. Build 0 warnings in changed files, 8 tests pass. Rendered against
+the test stack (seeded item with Winterfell's own price 8, a second customer Riverrun, a
+customers-only item listed for Winterfell): the item page lists Winterfell at 8 with Remove, the set
+row (customer select, price, Set) and v2 named Winterfell in the versions; the seller page's Items
+grid lists both items; Winterfell's page shows 8 and the customers-only item, Riverrun's only the
+default 10; the invoice update page offers v1 and v2 and "Refresh". The Set and Remove clicks
+weren't clicked in a browser (render-page.sh can't click); the endpoints behind them are covered by
+the integration tests. The item price in the customers table is the price the customer gets (the
+response always sets it).
+
 - `FrontEnd.csproj`: `BillerContracts.Clients` 7.0.0 (the preview while working).
 - `Items/Items_add.razor`: the `CustomerId` box becomes `SellerId`, filled from `?sellerId=`; a
   "Customers only" checkbox.
