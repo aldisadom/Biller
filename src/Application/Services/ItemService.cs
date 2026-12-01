@@ -51,30 +51,46 @@ public class ItemService : IItemService
         return (itemEntities.Select(i => i.ToModel()), totalCount, returnedPage);
     }
 
-    // The customer can use an invoice item when its item is of the customer's seller, the customer is
-    // listed on it when it is customers-only, and the version is a default one or the customer's own.
-    public async Task CheckForCustomer(List<InvoiceItemModel> invoiceItems, Guid customerId)
+    // The customer can use an item of its seller, and one that is customers-only only when it is listed on it
+    public async Task CheckForCustomer(List<Guid> ids, Guid customerId)
     {
-        List<Guid> invalidIds = (await _itemRepository.GetIdsNotForCustomer(
-            invoiceItems.Select(ii => ii.ItemId).ToArray(),
-            invoiceItems.Select(ii => ii.Version).ToArray(),
-            customerId)).ToList();
+        HashSet<Guid> ownItemIds = (await _itemRepository.GetIdsForCustomer(ids, customerId)).ToHashSet();
+        List<Guid> invalidIds = ids.Where(id => !ownItemIds.Contains(id)).ToList();
 
         if (invalidIds.Count != 0)
             throw new ValidationException($"Items id {string.Join(" ", invalidIds)} is invalid for customer id {customerId}");
     }
 
+    // A customer's price at the item's current version is set once, and set or deleted only while no
+    // invoice of that customer uses that version, so no saved invoice changes. It must differ from
+    // the item's price there, so a customer price that differs from the default is an override (BIL-124).
     public async Task SetCustomer(Guid id, Guid customerId, decimal? price)
     {
         ItemModel item = await Get(id, null);
         await _customerService.GetForSeller(customerId, item.SellerId);
+
+        if (price == item.Price)
+            throw new ValidationException($"Customer id {customerId} price must differ from item {id} price");
+
+        ItemCustomerPriceEntity customerPrice = await _itemRepository.GetCustomerPrice(id, customerId)
+            ?? throw new NotFoundException($"Item:{id} not found");
+
+        if (price is not null && customerPrice.Price is not null)
+            throw new ValidationException($"Customer id {customerId} already has a price for item {id} version {customerPrice.Version}");
+
+        if (customerPrice.InvoicesUse && (price is not null || customerPrice.Price is not null))
+            throw new ValidationException($"Customer id {customerId} invoices use item {id} version {customerPrice.Version}");
 
         await _itemRepository.SetCustomer(id, customerId, price);
     }
 
     public async Task RemoveCustomer(Guid id, Guid customerId)
     {
-        await Get(id, null);
+        ItemCustomerPriceEntity customerPrice = await _itemRepository.GetCustomerPrice(id, customerId)
+            ?? throw new NotFoundException($"Item:{id} not found");
+
+        if (customerPrice.InvoicesUse && customerPrice.Price is not null)
+            throw new ValidationException($"Customer id {customerId} invoices use item {id} version {customerPrice.Version}");
 
         await _itemRepository.RemoveCustomer(id, customerId);
     }

@@ -27,13 +27,14 @@ public class ItemRepository : IItemRepository
         if (item is null)
             return null;
 
-        // The listed customers, each with the price it gets: its own, else the default version's
-        string customersSql = @"SELECT ic.customer_id, COALESCE(own.price, def.price) AS price
+        // The listed customers, each with the price it gets at the current version: its own, else the
+        // version's
+        string customersSql = @"SELECT ic.customer_id, COALESCE(cp.price, v.price) AS price
                                 FROM item_customers ic
                                 JOIN customers c ON c.id = ic.customer_id
                                 JOIN items i ON i.id = ic.item_id
-                                JOIN item_versions def ON def.item_id = i.id AND def.version = i.version
-                                LEFT JOIN item_versions own ON own.item_id = ic.item_id AND own.version = ic.version
+                                JOIN item_versions v ON v.item_id = i.id AND v.version = i.version
+                                LEFT JOIN item_customer_prices cp ON cp.item_id = i.id AND cp.version = i.version AND cp.customer_id = ic.customer_id
                                 WHERE ic.item_id=@Id
                                 ORDER BY c.company_name, c.id";
 
@@ -43,17 +44,19 @@ public class ItemRepository : IItemRepository
 
     public async Task<(IEnumerable<ItemEntity> Items, int TotalCount, int Page)> Get(Guid? sellerId, Guid? customerId, int page, int pageSize)
     {
-        // With a customer: the items of its seller that it can use, at its own price when it has one
-        // (ic.version), else the default (i.version). Never another customer's version.
+        // Each item at its current version. With a customer: the items of its seller that it can use,
+        // at its own price at that version when it has one, else the version's; never another customer's.
         string from = @"FROM items i
-                        LEFT JOIN item_customers ic ON ic.item_id = i.id AND ic.customer_id = @CustomerId
-                        JOIN item_versions v ON v.item_id = i.id AND v.version = COALESCE(ic.version, i.version)
+                        JOIN item_versions v ON v.item_id = i.id AND v.version = i.version
+                        LEFT JOIN item_customer_prices cp ON cp.item_id = i.id AND cp.version = i.version AND cp.customer_id = @CustomerId
                         WHERE (@SellerId IS NULL OR i.seller_id = @SellerId)
                           AND (@CustomerId IS NULL OR (i.seller_id = (SELECT seller_id FROM customers WHERE id = @CustomerId)
-                                                       AND (NOT i.customers_only OR ic.customer_id IS NOT NULL)))";
+                                                       AND (NOT i.customers_only
+                                                            OR EXISTS (SELECT 1 FROM item_customers ic WHERE ic.item_id = i.id AND ic.customer_id = @CustomerId))))";
 
         string countSql = $"SELECT COUNT(*) {from}";
-        string dataSql = $@"SELECT i.id, i.seller_id, i.quantity, i.customers_only, v.version, v.name, v.price, COUNT(*) OVER() AS total_count
+        string dataSql = $@"SELECT i.id, i.seller_id, i.quantity, i.customers_only, v.version, v.name,
+                                   COALESCE(cp.price, v.price) AS price, COUNT(*) OVER() AS total_count
                             {from}
                             ORDER BY v.name, i.id
                             LIMIT @PageSize OFFSET @Offset";
@@ -63,34 +66,44 @@ public class ItemRepository : IItemRepository
 
     public async Task<IEnumerable<ItemVersionEntity>> GetVersions(Guid itemId, Guid? customerId)
     {
-        // No join to items: a version exists only while its item does (ON DELETE CASCADE).
-        // With a customer: the default versions and its own, not another customer's.
-        string sql = @"SELECT * FROM item_versions
-                        WHERE item_id=@ItemId
-                          AND (@CustomerId IS NULL OR customer_id IS NULL OR customer_id = @CustomerId)
-                        ORDER BY version";
+        // No join to items: a version exists only while its item does (ON DELETE CASCADE). Every
+        // version, each at the customer's price at it when there is one, else the version's; without a
+        // customer the join matches nothing.
+        string sql = @"SELECT v.version, v.name, COALESCE(cp.price, v.price) AS price, v.changed_date
+                        FROM item_versions v
+                        LEFT JOIN item_customer_prices cp ON cp.item_id = v.item_id AND cp.version = v.version AND cp.customer_id = @CustomerId
+                        WHERE v.item_id=@ItemId
+                        ORDER BY v.version";
 
         return await _dbConnection.QueryAsync<ItemVersionEntity>(sql, new { itemId, customerId });
     }
 
-    public async Task<IEnumerable<Guid>> GetIdsNotForCustomer(Guid[] itemIds, int?[] versions, Guid customerId)
+    public async Task<IEnumerable<Guid>> GetIdsForCustomer(List<Guid> ids, Guid customerId)
     {
-        // The item id of each invoice item the customer can't use, in request order: its item is unknown,
-        // of another seller, or customers-only without this customer listed, or it names another
-        // customer's version. A version the item doesn't have passes here and fails
-        // fk_invoice_items_item_id_version on save.
-        string sql = @"SELECT ii.item_id
-                        FROM unnest(@ItemIds::uuid[], @Versions::int[]) WITH ORDINALITY AS ii(item_id, version, ord)
-                        LEFT JOIN items i ON i.id = ii.item_id
-                        WHERE i.id IS NULL
-                           OR i.seller_id IS DISTINCT FROM (SELECT seller_id FROM customers WHERE id = @CustomerId)
-                           OR (i.customers_only
-                               AND NOT EXISTS (SELECT 1 FROM item_customers ic WHERE ic.item_id = i.id AND ic.customer_id = @CustomerId))
-                           OR EXISTS (SELECT 1 FROM item_versions v
-                                      WHERE v.item_id = ii.item_id AND v.version = ii.version AND v.customer_id <> @CustomerId)
-                        ORDER BY ii.ord";
+        // Which of these ids are items the customer can use: of its seller, and listed on the item when
+        // it is customers-only
+        string sql = @"SELECT i.id FROM items i
+                        WHERE i.id = ANY(@Ids)
+                          AND i.seller_id = (SELECT seller_id FROM customers WHERE id = @CustomerId)
+                          AND (NOT i.customers_only
+                               OR EXISTS (SELECT 1 FROM item_customers ic WHERE ic.item_id = i.id AND ic.customer_id = @CustomerId))";
 
-        return await _dbConnection.QueryAsync<Guid>(sql, new { itemIds, versions, customerId });
+        return await _dbConnection.QueryAsync<Guid>(sql, new { ids, customerId });
+    }
+
+    public async Task<ItemCustomerPriceEntity?> GetCustomerPrice(Guid id, Guid customerId)
+    {
+        // The customer's price at the item's current version (null: none), and whether an invoice of
+        // that customer uses that version; null for an unknown item
+        string sql = @"SELECT i.version,
+                               (SELECT cp.price FROM item_customer_prices cp
+                                WHERE cp.item_id = i.id AND cp.version = i.version AND cp.customer_id = @CustomerId) AS price,
+                               EXISTS (SELECT 1 FROM invoice_items ii JOIN invoices inv ON inv.id = ii.invoice_id
+                                       WHERE ii.item_id = i.id AND ii.version = i.version AND inv.customer_id = @CustomerId) AS invoices_use
+                        FROM items i
+                        WHERE i.id=@Id";
+
+        return await _dbConnection.QuerySingleOrDefaultAsync<ItemCustomerPriceEntity>(sql, new { id, customerId });
     }
 
     public async Task<Guid> Add(ItemEntity item)
@@ -109,38 +122,22 @@ public class ItemRepository : IItemRepository
 
     public async Task Update(ItemEntity item)
     {
-        // Sets the quantity and customers_only. Adds a default version only when the name or price
-        // differs from the default one. A rename also adds a version for each customer with its own
-        // price (same name, its price, the customer on the row) and points item_customers at it; the
-        // default takes the next number, then the customers in customer id order.
+        // Sets the quantity and customers_only, and adds the next version only when the name or price
+        // differs from the current one. No customer price is carried: every customer is on the new
+        // version's price until it gets its own there.
         string sql = @"WITH item AS (
-                            SELECT i.id, v.name, v.price,
-                                   (SELECT MAX(version) FROM item_versions WHERE item_id = i.id) AS last_version
+                            SELECT i.id, i.version, v.name, v.price
                             FROM items i
                             JOIN item_versions v ON v.item_id = i.id AND v.version = i.version
                             WHERE i.id=@Id),
-                        new_default AS (
-                            SELECT id, last_version + 1 AS version FROM item
-                            WHERE (name, price) IS DISTINCT FROM (@Name::varchar, @Price::numeric)),
-                        new_customer AS (
-                            SELECT ic.customer_id, own.price,
-                                   item.last_version + 1 + ROW_NUMBER() OVER (ORDER BY ic.customer_id) AS version
-                            FROM item
-                            JOIN item_customers ic ON ic.item_id = item.id AND ic.version IS NOT NULL
-                            JOIN item_versions own ON own.item_id = ic.item_id AND own.version = ic.version
-                            WHERE item.name IS DISTINCT FROM @Name::varchar),
-                        added AS (
-                            INSERT INTO item_versions (item_id, version, name, price, customer_id)
-                            SELECT id, version, @Name, @Price, NULL::uuid FROM new_default
-                            UNION ALL
-                            SELECT @Id, version, @Name, price, customer_id FROM new_customer),
-                        customers_moved AS (
-                            UPDATE item_customers ic SET version = nc.version
-                            FROM new_customer nc
-                            WHERE ic.item_id=@Id AND ic.customer_id = nc.customer_id)
+                        new_version AS (
+                            INSERT INTO item_versions (item_id, version, name, price)
+                            SELECT id, version + 1, @Name, @Price FROM item
+                            WHERE (name, price) IS DISTINCT FROM (@Name::varchar, @Price::numeric)
+                            RETURNING version)
                         UPDATE items i
                         SET quantity=@Quantity, customers_only=@CustomersOnly,
-                            version = COALESCE((SELECT version FROM new_default), i.version)
+                            version = COALESCE((SELECT version FROM new_version), i.version)
                         WHERE i.id=@Id";
 
         await _dbConnection.ExecuteAsync(sql, item);
@@ -148,44 +145,45 @@ public class ItemRepository : IItemRepository
 
     public async Task SetCustomer(Guid id, Guid customerId, decimal? price)
     {
-        // Lists the customer on the item. With a price, the customer gets its own version (the default's
-        // name, that price, the customer on the row), unless its own version already has that price.
-        // Without a price, it gets the default price (version NULL).
+        // Lists the customer on the item. With a price, inserts it at the current version (ItemService
+        // has checked there is none and no invoice of the customer uses that version; a second one
+        // fails the primary key, so a price is never replaced). Without a price, deletes its price
+        // there: the version's price from this version on.
         string sql = @"WITH item AS (
-                            SELECT i.id, v.name,
-                                   (SELECT MAX(version) FROM item_versions WHERE item_id = i.id) AS last_version,
-                                   ic.version AS own_version, own.price AS own_price
-                            FROM items i
-                            JOIN item_versions v ON v.item_id = i.id AND v.version = i.version
-                            LEFT JOIN item_customers ic ON ic.item_id = i.id AND ic.customer_id=@CustomerId
-                            LEFT JOIN item_versions own ON own.item_id = ic.item_id AND own.version = ic.version
-                            WHERE i.id=@Id),
-                        added AS (
-                            INSERT INTO item_versions (item_id, version, name, price, customer_id)
-                            SELECT id, last_version + 1, name, @Price, @CustomerId FROM item
-                            WHERE @Price::numeric IS NOT NULL AND own_price IS DISTINCT FROM @Price::numeric
-                            RETURNING version)
-                        INSERT INTO item_customers (item_id, customer_id, version)
-                        SELECT id, @CustomerId,
-                               CASE WHEN @Price::numeric IS NULL THEN NULL ELSE COALESCE((SELECT version FROM added), own_version) END
-                        FROM item
-                        ON CONFLICT (item_id, customer_id) DO UPDATE SET version = EXCLUDED.version";
+                            SELECT id, version FROM items WHERE id=@Id),
+                        listed AS (
+                            INSERT INTO item_customers (item_id, customer_id)
+                            SELECT id, @CustomerId FROM item
+                            ON CONFLICT DO NOTHING),
+                        cleared AS (
+                            DELETE FROM item_customer_prices cp
+                            USING item
+                            WHERE @Price::numeric IS NULL
+                              AND cp.item_id = item.id AND cp.version = item.version AND cp.customer_id=@CustomerId)
+                        INSERT INTO item_customer_prices (item_id, version, customer_id, price)
+                        SELECT id, version, @CustomerId, @Price FROM item
+                        WHERE @Price::numeric IS NOT NULL";
 
         await _dbConnection.ExecuteAsync(sql, new { id, customerId, price });
     }
 
     public async Task RemoveCustomer(Guid id, Guid customerId)
     {
-        string sql = @"DELETE FROM item_customers
-                        WHERE item_id=@Id AND customer_id=@CustomerId";
+        // Unlists the customer and deletes its price at the current version; its prices at older
+        // versions stay, for the invoices on them
+        string sql = @"WITH unlisted AS (
+                            DELETE FROM item_customers WHERE item_id=@Id AND customer_id=@CustomerId)
+                        DELETE FROM item_customer_prices cp
+                        USING items i
+                        WHERE i.id=@Id AND cp.item_id = i.id AND cp.version = i.version AND cp.customer_id=@CustomerId";
 
         await _dbConnection.ExecuteAsync(sql, new { id, customerId });
     }
 
     public async Task Delete(Guid id)
     {
-        // invoice_items' foreign keys refuse an item that an invoice uses (400); its item_versions
-        // and item_customers rows go with it (ON DELETE CASCADE).
+        // invoice_items' foreign keys refuse an item that an invoice uses (400); its item_versions,
+        // item_customers and item_customer_prices rows go with it (ON DELETE CASCADE).
         string sql = @"DELETE FROM items
                         WHERE id=@Id";
 

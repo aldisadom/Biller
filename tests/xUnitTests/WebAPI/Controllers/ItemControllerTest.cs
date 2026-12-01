@@ -101,7 +101,7 @@ public class ItemControllerTest
     public static IEnumerable<TheoryDataRow<Guid?>> GetVersionsCustomerTestData()
     {
         yield return new(null) { Label = "no customer lists every version" };
-        yield return new(Guid.NewGuid()) { Label = "a customer lists the default versions and its own" };
+        yield return new(Guid.NewGuid()) { Label = "a customer lists every version at its prices" };
     }
 
     [Theory]
@@ -112,7 +112,7 @@ public class ItemControllerTest
         List<ItemVersionModel> versions =
         [
             new() { Version = 1, Name = "Wooden throne", Price = 8m },
-            new() { Version = 2, Name = "Iron throne", Price = 12m, CustomerId = customerId }
+            new() { Version = 2, Name = "Iron throne", Price = 12m }
         ];
 
         _itemServiceMock.Setup(s => s.GetVersions(_item1Id, customerId))

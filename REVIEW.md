@@ -6,9 +6,10 @@ Failure here looks like:
 - An old invoice or its PDF changes after an item or unit is edited.
 - A `PUT /invoices` changes an invoice item's name or price though the request kept its version.
 - An `item_versions` row is updated, or deleted while its item still exists.
+- An `item_customer_prices` row is updated, or set or deleted while an invoice of its customer uses its version.
 - An item is deleted while an invoice item still uses it.
-- A customer gets another customer's price: on a version list, on an invoice item saved without a
-  version, or through a version it was sent. Or a customer not listed on a customers-only item can use it.
+- A customer gets another customer's price: on an item list, a version list, an invoice or its PDF.
+  Or a customer not listed on a customers-only item can use it.
 - A migration loses data, can't roll back, or edits an already-applied changeset.
 - A password, hash, or salt ends up in a response, log, or invoice.
 - A request for one user's data returns another user's data.

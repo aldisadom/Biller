@@ -167,7 +167,9 @@ From the issue (the user's), with what the code adds. "Changed 2026-12-01" marks
    already uses that version (it would change). Without a `Price` it lists the customer and deletes
    its price at the current version, if any: the default price from this version on; 400 while an
    invoice of that customer uses that version. Its prices at older versions stay. A price equal to
-   the default is still stored. The customer must be one of the item's seller's
+   the current version's price is refused (400; the user's, 2026-12-01), so a customer's price that
+   differs from the default is exactly an override, and the item page needs no extra field. The
+   customer must be one of the item's seller's
    (`CustomerService.GetForSeller`), so a user can't list another user's customer on an item, or
    give it a price there.
 6. **A new default version carries no customer prices** (the user's, 2026-12-01): `PUT /items` that
@@ -538,7 +540,8 @@ customerId)`, `ICustomerService` in `ItemService`). **Change (2026-12-01):**
   master's signature and body (the ids `GetIdsForCustomer` doesn't return, in request order, in the
   message); its comment says what "can use" means: an item of the customer's seller, and listed when
   customers-only. `GetVersions`: code unchanged. `SetCustomer(id, customerId, price)`: `Get(id,
-  null)` (404), `GetForSeller` (400), then `GetCustomerPrice`: with a price, 400 "Customer id {c}
+  null)` (404), `GetForSeller` (400), with a price equal to the item's current price 400 "Customer
+  id {c} price must differ from item {id} price" (no number: the stored scale would show, 55.0), then `GetCustomerPrice`: with a price, 400 "Customer id {c}
   already has a price for item {id} version {v}" when one is set, else 400 "Customer id {c} invoices
   use item {id} version {v}" when `InvoicesUse`; without a price, that second 400 when a price is set
   and `InvoicesUse`; then the repository. `RemoveCustomer`: `GetCustomerPrice` (404 when null), the
@@ -641,7 +644,8 @@ failed each run). Tests that add their own user, seller and customers wait for
     again: 400 "already has a price".
   - Default 55: v2; Alfa and Beta v2 55 (nothing carried); `Customers` [(Alfa, 55)].
   - Rename "Hosting": v3; Alfa and Beta v3 Hosting 55.
-  - Alfa 90: Alfa v3 90; Alfa 80: 400. `GetVersions(id)` and `GetVersions(id, Beta)`: (1, Web
+  - Alfa 55 (the default): 400 "price must differ". Alfa 90: Alfa v3 90; Alfa 80: 400.
+    `GetVersions(id)` and `GetVersions(id, Beta)`: (1, Web
     hosting, 50), (2, Web hosting, 55), (3, Hosting, 55); `GetVersions(id, Alfa)`: 45, 55, 90.
   - Alfa back to the default (no invoice uses v3): Alfa v3 55, `Customers` [(Alfa, 55)].
   - Alfa 70, then `RemoveCustomer`: `Customers` empty; Alfa v3 55.
@@ -684,8 +688,12 @@ customer's version list), rendered against the test stack. **Change (2026-12-01)
   the customer can no longer use stay: the version list now shows every version at this customer's
   prices, so a line's price and the total match the API. "Refresh" appears after a default name or
   price change.
-- `Items/Items_id.razor`: the Set and Remove buttons show Biller's 400s through `AppErrorBoundary`,
-  as every other page does; no new text.
+- `Items/Items_id.razor` (the user's layout, 2026-12-01): the customers table has, per listed
+  customer, the default price (the item's), its override (the price it gets, when that differs from
+  the default; decision 5 makes that exact), a price box and Set (disabled, and its handler returns,
+  when the customer has an override), and Remove. The add row's dropdown lists only the seller's
+  customers not on the item yet, with an optional price and Add. Biller's 400s show through
+  `AppErrorBoundary`, as on every other page; no new text.
 - `CLAUDE.md`, the `Invoices_update.razor` exception: "because each invoice item shows the name and
   price of the version it names (BIL-85)" → "because each invoice item shows the name of the version
   it names and the invoice customer's price at that version (BIL-85, BIL-124)".

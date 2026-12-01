@@ -117,7 +117,7 @@ public class ItemServiceTest
     public static IEnumerable<TheoryDataRow<Guid?>> GetVersionsCustomerTestData()
     {
         yield return new(null) { Label = "no customer asks for every version" };
-        yield return new(Guid.NewGuid()) { Label = "a customer asks for the default versions and its own" };
+        yield return new(Guid.NewGuid()) { Label = "a customer asks for every version at its prices" };
     }
 
     [Theory]
@@ -126,7 +126,7 @@ public class ItemServiceTest
     {
         //Arrange
         Guid id = Guid.NewGuid();
-        List<ItemVersionEntity> versions = [new() { Version = 1 }, new() { Version = 2, CustomerId = customerId }];
+        List<ItemVersionEntity> versions = [new() { Version = 1, Price = 50m }, new() { Version = 2, Price = 45m }];
 
         _itemRepositoryMock.Setup(m => m.GetVersions(id, customerId))
                         .ReturnsAsync(versions);
@@ -136,7 +136,7 @@ public class ItemServiceTest
 
         //Assert
         result.Select(v => v.Version).Should().Equal(1, 2);
-        result.Select(v => v.CustomerId).Should().Equal(null, customerId);
+        result.Select(v => v.Price).Should().Equal(50m, 45m);
 
         _itemRepositoryMock.Verify(m => m.GetVersions(id, customerId), Times.Once());
     }
@@ -159,59 +159,64 @@ public class ItemServiceTest
     }
 
     [Fact]
-    public async Task CheckForCustomer_GivenItemsTheCustomerCanUse_DoesNotThrow()
+    public async Task CheckForCustomer_GivenCustomersItems_DoesNotThrow()
     {
         //Arrange
         Guid customerId = Guid.NewGuid();
-        List<InvoiceItemModel> invoiceItems = [new() { ItemId = Guid.NewGuid(), Version = 2 }, new() { ItemId = Guid.NewGuid() }];
-        Guid[] itemIds = invoiceItems.Select(ii => ii.ItemId).ToArray();
+        List<Guid> itemIds = [Guid.NewGuid(), Guid.NewGuid()];
 
-        _itemRepositoryMock.Setup(m => m.GetIdsNotForCustomer(It.Is<Guid[]>(ids => ids.SequenceEqual(itemIds)), It.Is<int?[]>(v => v.SequenceEqual(new int?[] { 2, null })), customerId))
-                        .ReturnsAsync([]);
+        _itemRepositoryMock.Setup(m => m.GetIdsForCustomer(It.Is<List<Guid>>(ids => ids.SequenceEqual(itemIds)), customerId))
+                        .ReturnsAsync(itemIds);
 
         //Act
         //Assert
-        await _itemService.Invoking(x => x.CheckForCustomer(invoiceItems, customerId))
+        await _itemService.Invoking(x => x.CheckForCustomer(itemIds, customerId))
                             .Should().NotThrowAsync();
 
-        _itemRepositoryMock.Verify(m => m.GetIdsNotForCustomer(It.Is<Guid[]>(ids => ids.SequenceEqual(itemIds)), It.Is<int?[]>(v => v.SequenceEqual(new int?[] { 2, null })), customerId), Times.Once());
+        _itemRepositoryMock.Verify(m => m.GetIdsForCustomer(It.Is<List<Guid>>(ids => ids.SequenceEqual(itemIds)), customerId), Times.Once());
     }
 
     [Fact]
-    public async Task CheckForCustomer_GivenItemsTheCustomerCanNotUse_ThrowsValidationExceptionNamingEach()
+    public async Task CheckForCustomer_GivenItemsNotTheCustomers_ThrowsValidationExceptionNamingEach()
     {
         //Arrange
         Guid customerId = Guid.NewGuid();
         Guid otherThroneId = Guid.NewGuid();
         Guid swordId = Guid.NewGuid();
         Guid unknownId = Guid.NewGuid();
-        List<InvoiceItemModel> invoiceItems = [new() { ItemId = otherThroneId, Version = 1 }, new() { ItemId = swordId, Version = 1 }, new() { ItemId = unknownId, Version = 1 }];
-        Guid[] itemIds = [otherThroneId, swordId, unknownId];
+        List<Guid> itemIds = [otherThroneId, swordId, unknownId];
 
-        _itemRepositoryMock.Setup(m => m.GetIdsNotForCustomer(It.Is<Guid[]>(ids => ids.SequenceEqual(itemIds)), It.Is<int?[]>(v => v.SequenceEqual(new int?[] { 1, 1, 1 })), customerId))
-                        .ReturnsAsync([otherThroneId, unknownId]);
+        _itemRepositoryMock.Setup(m => m.GetIdsForCustomer(It.Is<List<Guid>>(ids => ids.SequenceEqual(itemIds)), customerId))
+                        .ReturnsAsync([swordId]);
 
         //Act
         //Assert
-        await _itemService.Invoking(x => x.CheckForCustomer(invoiceItems, customerId))
+        await _itemService.Invoking(x => x.CheckForCustomer(itemIds, customerId))
                             .Should().ThrowAsync<FluentValidation.ValidationException>()
                             .WithMessage($"Items id {otherThroneId} {unknownId} is invalid for customer id {customerId}");
 
-        _itemRepositoryMock.Verify(m => m.GetIdsNotForCustomer(It.Is<Guid[]>(ids => ids.SequenceEqual(itemIds)), It.Is<int?[]>(v => v.SequenceEqual(new int?[] { 1, 1, 1 })), customerId), Times.Once());
+        _itemRepositoryMock.Verify(m => m.GetIdsForCustomer(It.Is<List<Guid>>(ids => ids.SequenceEqual(itemIds)), customerId), Times.Once());
+    }
+
+    public static IEnumerable<TheoryDataRow<decimal?, decimal?, bool>> GetAllowedSetCustomerTestData()
+    {
+        yield return new(45m, null, false) { Label = "a first price at the current version, no invoice uses it, is set" };
+        yield return new(null, null, true) { Label = "no price and none set only lists the customer, even while invoices use the version" };
+        yield return new(null, 45m, false) { Label = "no price deletes a set price no invoice uses" };
     }
 
     [Theory]
-    [InlineData(null, Label = "no price lists the customer at the default price")]
-    [InlineData(45.0, Label = "a price gives the customer its own price")]
-    public async Task SetCustomer_GivenCustomerOfItemsSeller_SetsCustomerOnRepository(double? priceValue)
+    [MemberData(nameof(GetAllowedSetCustomerTestData))]
+    public async Task SetCustomer_GivenAllowedPriceChange_SetsCustomerOnRepository(decimal? price, decimal? setPrice, bool invoicesUse)
     {
         //Arrange
-        decimal? price = (decimal?)priceValue;
         ItemEntity item = new() { Id = Guid.NewGuid(), SellerId = Guid.NewGuid() };
         Guid customerId = Guid.NewGuid();
 
         _itemRepositoryMock.Setup(m => m.Get(item.Id, null)).ReturnsAsync(item);
         _customerServiceMock.Setup(m => m.GetForSeller(customerId, item.SellerId)).ReturnsAsync(new CustomerModel { Id = customerId });
+        _itemRepositoryMock.Setup(m => m.GetCustomerPrice(item.Id, customerId))
+                        .ReturnsAsync(new ItemCustomerPriceEntity { Version = 3, Price = setPrice, InvoicesUse = invoicesUse });
         _itemRepositoryMock.Setup(m => m.SetCustomer(item.Id, customerId, price)).Returns(Task.CompletedTask);
 
         //Act
@@ -220,7 +225,81 @@ public class ItemServiceTest
         //Assert
         _itemRepositoryMock.Verify(m => m.Get(item.Id, null), Times.Once());
         _customerServiceMock.Verify(m => m.GetForSeller(customerId, item.SellerId), Times.Once());
+        _itemRepositoryMock.Verify(m => m.GetCustomerPrice(item.Id, customerId), Times.Once());
         _itemRepositoryMock.Verify(m => m.SetCustomer(item.Id, customerId, price), Times.Once());
+    }
+
+    [Fact]
+    public async Task SetCustomer_GivenItemsOwnPrice_ThrowsValidationException()
+    {
+        //Arrange
+        ItemEntity item = new() { Id = Guid.NewGuid(), SellerId = Guid.NewGuid(), Price = 55m };
+        Guid customerId = Guid.NewGuid();
+
+        _itemRepositoryMock.Setup(m => m.Get(item.Id, null)).ReturnsAsync(item);
+        _customerServiceMock.Setup(m => m.GetForSeller(customerId, item.SellerId)).ReturnsAsync(new CustomerModel { Id = customerId });
+
+        //Act
+        //Assert
+        await _itemService.Invoking(x => x.SetCustomer(item.Id, customerId, 55m))
+                            .Should().ThrowAsync<FluentValidation.ValidationException>()
+                            .WithMessage($"Customer id {customerId} price must differ from item {item.Id} price");
+
+        _itemRepositoryMock.Verify(m => m.GetCustomerPrice(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never());
+        _itemRepositoryMock.Verify(m => m.SetCustomer(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<decimal?>()), Times.Never());
+    }
+
+    public static IEnumerable<TheoryDataRow<decimal?, decimal?, bool, bool>> GetRefusedSetCustomerTestData()
+    {
+        yield return new(40m, 45m, false, true) { Label = "a second price at the same version is refused as already set" };
+        yield return new(40m, 45m, true, true) { Label = "a second price is refused as already set even while invoices use it" };
+        yield return new(45m, null, true, false) { Label = "a first price is refused while an invoice of the customer uses the version" };
+        yield return new(null, 45m, true, false) { Label = "deleting a price an invoice of the customer uses is refused" };
+    }
+
+    [Theory]
+    [MemberData(nameof(GetRefusedSetCustomerTestData))]
+    public async Task SetCustomer_GivenPriceThatWouldChangeAnInvoice_ThrowsValidationException(decimal? price, decimal? setPrice, bool invoicesUse, bool alreadySet)
+    {
+        //Arrange
+        ItemEntity item = new() { Id = Guid.NewGuid(), SellerId = Guid.NewGuid() };
+        Guid customerId = Guid.NewGuid();
+        string expectedMessage = alreadySet
+            ? $"Customer id {customerId} already has a price for item {item.Id} version 3"
+            : $"Customer id {customerId} invoices use item {item.Id} version 3";
+
+        _itemRepositoryMock.Setup(m => m.Get(item.Id, null)).ReturnsAsync(item);
+        _customerServiceMock.Setup(m => m.GetForSeller(customerId, item.SellerId)).ReturnsAsync(new CustomerModel { Id = customerId });
+        _itemRepositoryMock.Setup(m => m.GetCustomerPrice(item.Id, customerId))
+                        .ReturnsAsync(new ItemCustomerPriceEntity { Version = 3, Price = setPrice, InvoicesUse = invoicesUse });
+
+        //Act
+        //Assert
+        await _itemService.Invoking(x => x.SetCustomer(item.Id, customerId, price))
+                            .Should().ThrowAsync<FluentValidation.ValidationException>().WithMessage(expectedMessage);
+
+        _itemRepositoryMock.Verify(m => m.GetCustomerPrice(item.Id, customerId), Times.Once());
+        _itemRepositoryMock.Verify(m => m.SetCustomer(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<decimal?>()), Times.Never());
+    }
+
+    [Fact]
+    public async Task SetCustomer_GivenItemGoneBeforePriceRead_ThrowsNotFoundException()
+    {
+        //Arrange
+        ItemEntity item = new() { Id = Guid.NewGuid(), SellerId = Guid.NewGuid() };
+        Guid customerId = Guid.NewGuid();
+
+        _itemRepositoryMock.Setup(m => m.Get(item.Id, null)).ReturnsAsync(item);
+        _customerServiceMock.Setup(m => m.GetForSeller(customerId, item.SellerId)).ReturnsAsync(new CustomerModel { Id = customerId });
+        _itemRepositoryMock.Setup(m => m.GetCustomerPrice(item.Id, customerId)).ReturnsAsync((ItemCustomerPriceEntity)null!);
+
+        //Act
+        //Assert
+        await _itemService.Invoking(x => x.SetCustomer(item.Id, customerId, 45m))
+                            .Should().ThrowAsync<NotFoundException>().WithMessage($"Item:{item.Id} not found");
+
+        _itemRepositoryMock.Verify(m => m.GetCustomerPrice(item.Id, customerId), Times.Once());
+        _itemRepositoryMock.Verify(m => m.SetCustomer(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<decimal?>()), Times.Never());
     }
 
     [Fact]
@@ -260,25 +339,54 @@ public class ItemServiceTest
 
         _itemRepositoryMock.Verify(m => m.Get(item.Id, null), Times.Once());
         _customerServiceMock.Verify(m => m.GetForSeller(customerId, item.SellerId), Times.Once());
+        _itemRepositoryMock.Verify(m => m.GetCustomerPrice(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never());
         _itemRepositoryMock.Verify(m => m.SetCustomer(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<decimal?>()), Times.Never());
     }
 
-    [Fact]
-    public async Task RemoveCustomer_GivenExistingItem_RemovesCustomerOnRepository()
+    public static IEnumerable<TheoryDataRow<decimal?, bool>> GetAllowedRemoveCustomerTestData()
+    {
+        yield return new(null, true) { Label = "a customer without a price is unlisted even while invoices use the version" };
+        yield return new(45m, false) { Label = "a customer with a price no invoice uses is unlisted" };
+    }
+
+    [Theory]
+    [MemberData(nameof(GetAllowedRemoveCustomerTestData))]
+    public async Task RemoveCustomer_GivenPriceNoInvoiceShows_RemovesCustomerOnRepository(decimal? setPrice, bool invoicesUse)
     {
         //Arrange
-        ItemEntity item = new() { Id = Guid.NewGuid() };
+        Guid id = Guid.NewGuid();
         Guid customerId = Guid.NewGuid();
 
-        _itemRepositoryMock.Setup(m => m.Get(item.Id, null)).ReturnsAsync(item);
-        _itemRepositoryMock.Setup(m => m.RemoveCustomer(item.Id, customerId)).Returns(Task.CompletedTask);
+        _itemRepositoryMock.Setup(m => m.GetCustomerPrice(id, customerId))
+                        .ReturnsAsync(new ItemCustomerPriceEntity { Version = 3, Price = setPrice, InvoicesUse = invoicesUse });
+        _itemRepositoryMock.Setup(m => m.RemoveCustomer(id, customerId)).Returns(Task.CompletedTask);
 
         //Act
-        await _itemService.RemoveCustomer(item.Id, customerId);
+        await _itemService.RemoveCustomer(id, customerId);
 
         //Assert
-        _itemRepositoryMock.Verify(m => m.Get(item.Id, null), Times.Once());
-        _itemRepositoryMock.Verify(m => m.RemoveCustomer(item.Id, customerId), Times.Once());
+        _itemRepositoryMock.Verify(m => m.GetCustomerPrice(id, customerId), Times.Once());
+        _itemRepositoryMock.Verify(m => m.RemoveCustomer(id, customerId), Times.Once());
+    }
+
+    [Fact]
+    public async Task RemoveCustomer_GivenPriceAnInvoiceUses_ThrowsValidationException()
+    {
+        //Arrange
+        Guid id = Guid.NewGuid();
+        Guid customerId = Guid.NewGuid();
+
+        _itemRepositoryMock.Setup(m => m.GetCustomerPrice(id, customerId))
+                        .ReturnsAsync(new ItemCustomerPriceEntity { Version = 3, Price = 45m, InvoicesUse = true });
+
+        //Act
+        //Assert
+        await _itemService.Invoking(x => x.RemoveCustomer(id, customerId))
+                            .Should().ThrowAsync<FluentValidation.ValidationException>()
+                            .WithMessage($"Customer id {customerId} invoices use item {id} version 3");
+
+        _itemRepositoryMock.Verify(m => m.GetCustomerPrice(id, customerId), Times.Once());
+        _itemRepositoryMock.Verify(m => m.RemoveCustomer(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never());
     }
 
     [Fact]
@@ -286,15 +394,16 @@ public class ItemServiceTest
     {
         //Arrange
         Guid id = Guid.NewGuid();
+        Guid customerId = Guid.NewGuid();
 
-        _itemRepositoryMock.Setup(m => m.Get(id, null)).ReturnsAsync((ItemEntity)null!);
+        _itemRepositoryMock.Setup(m => m.GetCustomerPrice(id, customerId)).ReturnsAsync((ItemCustomerPriceEntity)null!);
 
         //Act
         //Assert
-        await _itemService.Invoking(x => x.RemoveCustomer(id, Guid.NewGuid()))
+        await _itemService.Invoking(x => x.RemoveCustomer(id, customerId))
                             .Should().ThrowAsync<NotFoundException>().WithMessage($"Item:{id} not found");
 
-        _itemRepositoryMock.Verify(m => m.Get(id, null), Times.Once());
+        _itemRepositoryMock.Verify(m => m.GetCustomerPrice(id, customerId), Times.Once());
         _itemRepositoryMock.Verify(m => m.RemoveCustomer(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never());
     }
 

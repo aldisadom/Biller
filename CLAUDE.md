@@ -37,15 +37,15 @@ sellers, customers and items; runs in docker compose on a small Linux PC.
 - Invoices store their user, seller and customer ids and show the current data. They keep their
   own number and dates. Invoice items are rows in `invoice_items`: an invoice item names its item
   and the item version it was saved with, keeps its quantity and comments, and shows that version's
-  name and price. The total is computed from the invoice items. Editing an item must not change an
-  existing invoice or its PDF: a name or price edit adds a row to `item_versions`, whose rows are
-  never updated, and `PUT /invoices` never moves an invoice item to another version by itself. An
-  item belongs to a seller. `items.version` is its default version; a customer's own price is a
-  version too, with the customer on it (`item_versions.customer_id`) and the default's name, so a
-  rename adds a version for the default and one for each customer with its own price, in one
-  statement. A customer sees and uses only the default versions and its own. An
-  item that an invoice uses can't be deleted (400). The series name isn't copied, so a series with
-  invoices can't be renamed.
+  name and price, or the invoice customer's own price at that version (`item_customer_prices`). The
+  total is computed from the invoice items. An item belongs to a seller; `items.version` is its
+  current version. Editing an item must not change an existing invoice or its PDF: a name or price
+  edit adds a row to `item_versions`, whose rows are never updated, and carries no customer prices.
+  A customer's own price is set once at the current version, never changed, and set or deleted only
+  while no invoice of that customer uses that version. `PUT /invoices` never moves an invoice item
+  to another version by itself. A customer never sees another customer's price. An item that an
+  invoice uses can't be deleted (400). The series name isn't copied, so a series with invoices can't
+  be renamed.
 - Mirror the Item feature when adding a layer. Map every property by hand. Two exceptions:
   `ItemModel.ToEntity` leaves `Version` out, since the repository numbers item versions; and
   `ToInvoiceItemEntity` leaves `InvoiceId` and `LineNo` out, since `InvoiceRepository` takes them

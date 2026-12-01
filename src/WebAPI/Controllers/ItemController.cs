@@ -70,11 +70,11 @@ public class ItemController : ControllerBase
     }
 
     /// <summary>
-    /// Get the versions of an item's name and price, oldest first: every version, or with a customer
-    /// the default versions and that customer's own
+    /// Get every version of an item's name and price, oldest first; with a customer, each at that
+    /// customer's price: its own at that version, else the version's
     /// </summary>
     /// <param name="id">Items unique ID</param>
-    /// <param name="customerId">Customer whose versions to list; every version when empty</param>
+    /// <param name="customerId">Customer whose prices to show; the item's own prices when empty</param>
     /// <returns>the item's versions</returns>
     [HttpGet("{id}/versions")]
     [ProducesResponseType(typeof(ItemVersionListResponse), StatusCodes.Status200OK)]
@@ -156,7 +156,10 @@ public class ItemController : ControllerBase
     }
 
     /// <summary>
-    /// List a customer on an item, with its own price, or the default price when the price is empty
+    /// List a customer on an item. With a price, it is the customer's price at the item's current
+    /// version, set once: 400 when it already has one there, or when an invoice of that customer
+    /// already uses that version. Without a price the customer gets the default price from the current
+    /// version on (400 while an invoice of it uses its price there)
     /// </summary>
     /// <param name="id">item id</param>
     /// <param name="customerId">customer id, of the item's seller</param>
@@ -177,13 +180,15 @@ public class ItemController : ControllerBase
     }
 
     /// <summary>
-    /// Remove a customer from an item
+    /// Remove a customer from an item, with its own price at the item's current version (400 while an
+    /// invoice of that customer uses it)
     /// </summary>
     /// <param name="id">item id</param>
     /// <param name="customerId">customer id</param>
     /// <returns></returns>
     [HttpDelete("{id}/customers/{customerId}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> RemoveCustomer(Guid id, Guid customerId)
     {
