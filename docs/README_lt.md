@@ -112,8 +112,8 @@ Sąskaitos, kurių apmokėjimo terminas praėjo, tampa pradelstomis paleidžiant
 - `migrations/sql`: Liquibase pakeitimų rinkiniai (changeset).
 - `docs/plans`: po vieną planą kiekvienai Jira užduočiai.
 
-Susitarimai, paketų apribojimai ir peržiūros taisyklės yra [CLAUDE.md](../CLAUDE.md) ir
-[REVIEW.md](../REVIEW.md) failuose.
+Susitarimai ir peržiūros taisyklės yra [CLAUDE.md](../CLAUDE.md) ir [REVIEW.md](../REVIEW.md)
+failuose, paketų apribojimai – [package-limits.md](package-limits.md).
 
 ## Migracijos
 
