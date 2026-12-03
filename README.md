@@ -103,7 +103,8 @@ Invoices that are past their due date become overdue when the API starts and eve
 - `migrations/sql`: Liquibase changesets.
 - `docs/plans`: one plan per Jira issue.
 
-The conventions, package limits and review rules are in [CLAUDE.md](CLAUDE.md) and [REVIEW.md](REVIEW.md).
+The conventions and review rules are in [CLAUDE.md](CLAUDE.md) and [REVIEW.md](REVIEW.md), the
+package limits in [docs/package-limits.md](docs/package-limits.md).
 
 ## Migrations
 
