@@ -21,9 +21,11 @@ public class ItemControllerTest
     private readonly Mock<IValidator<ItemAddRequest>> _validatorAddMock;
     private readonly Mock<IValidator<ItemUpdateRequest>> _validatorUpdateMock;
     private readonly Mock<IValidator<ItemGetRequest>> _validatorGetMock;
+    private readonly Mock<IValidator<ItemCustomerRequest>> _validatorCustomerMock;
     private readonly ItemController _itemController;
     private readonly Guid _item1Id = Guid.NewGuid();
     private readonly Guid _item2Id = Guid.NewGuid();
+    private readonly Guid _sellerId = Guid.NewGuid();
     private readonly Guid _customerId = Guid.NewGuid();
 
     public ItemControllerTest()
@@ -32,13 +34,15 @@ public class ItemControllerTest
         _validatorAddMock = new Mock<IValidator<ItemAddRequest>>(MockBehavior.Strict);
         _validatorUpdateMock = new Mock<IValidator<ItemUpdateRequest>>(MockBehavior.Strict);
         _validatorGetMock = new Mock<IValidator<ItemGetRequest>>(MockBehavior.Strict);
+        _validatorCustomerMock = new Mock<IValidator<ItemCustomerRequest>>(MockBehavior.Strict);
 
         _itemController = new ItemController(
             _itemServiceMock.Object,
             new Mock<ILogger<ItemController>>().Object,
             _validatorAddMock.Object,
             _validatorUpdateMock.Object,
-            _validatorGetMock.Object);
+            _validatorGetMock.Object,
+            _validatorCustomerMock.Object);
     }
 
     [Fact]
@@ -48,7 +52,9 @@ public class ItemControllerTest
         var item = new ItemModel
         {
             Id = _item1Id,
-            CustomerId = _customerId
+            SellerId = _sellerId,
+            CustomersOnly = true,
+            Customers = [new() { CustomerId = _customerId, Price = 45m }]
         };
 
         _itemServiceMock.Setup(s => s.Get(item.Id, null))
@@ -72,7 +78,7 @@ public class ItemControllerTest
         var item = new ItemModel
         {
             Id = _item1Id,
-            CustomerId = _customerId,
+            SellerId = _sellerId,
             Version = 2,
             Name = "Wooden throne",
             Price = 8m
@@ -92,8 +98,15 @@ public class ItemControllerTest
         _itemServiceMock.VerifyNoOtherCalls();
     }
 
-    [Fact]
-    public async Task GetVersions_GivenId_ReturnsOkWithItemIdAndVersions()
+    public static IEnumerable<TheoryDataRow<Guid?>> GetVersionsCustomerTestData()
+    {
+        yield return new(null) { Label = "no customer lists every version" };
+        yield return new(Guid.NewGuid()) { Label = "a customer lists every version at its prices" };
+    }
+
+    [Theory]
+    [MemberData(nameof(GetVersionsCustomerTestData))]
+    public async Task GetVersions_GivenId_ReturnsOkWithItemIdAndVersions(Guid? customerId)
     {
         //Arrange
         List<ItemVersionModel> versions =
@@ -102,7 +115,7 @@ public class ItemControllerTest
             new() { Version = 2, Name = "Iron throne", Price = 12m }
         ];
 
-        _itemServiceMock.Setup(s => s.GetVersions(_item1Id))
+        _itemServiceMock.Setup(s => s.GetVersions(_item1Id, customerId))
             .ReturnsAsync(versions);
 
         ItemVersionListResponse expected = new()
@@ -112,13 +125,13 @@ public class ItemControllerTest
         };
 
         //Act
-        var result = await _itemController.GetVersions(_item1Id);
+        var result = await _itemController.GetVersions(_item1Id, customerId);
 
         //Assert
         result.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeEquivalentTo(expected);
 
-        _itemServiceMock.Verify(s => s.GetVersions(_item1Id), Times.Once());
+        _itemServiceMock.Verify(s => s.GetVersions(_item1Id, customerId), Times.Once());
         _itemServiceMock.VerifyNoOtherCalls();
     }
 
@@ -129,8 +142,8 @@ public class ItemControllerTest
         var query = new ItemGetRequest { CustomerId = Guid.NewGuid(), Page = 3, PageSize = PageSize.p50 };
         var items = new List<ItemModel>
         {
-            new() { Id = _item1Id, CustomerId = _customerId },
-            new() { Id = _item2Id, CustomerId = _customerId }
+            new() { Id = _item1Id, SellerId = _sellerId },
+            new() { Id = _item2Id, SellerId = _sellerId }
         };
 
         _validatorGetMock.Setup(v => v.Validate(query))
@@ -183,12 +196,12 @@ public class ItemControllerTest
         //Arrange
         var request = new ItemAddRequest
         {
-            CustomerId = _customerId
+            SellerId = _sellerId
         };
 
         _validatorAddMock.Setup(v => v.Validate(request))
             .Returns(new ValidationResult());
-        _itemServiceMock.Setup(s => s.Add(It.Is<ItemModel>(m => m.CustomerId == _customerId)))
+        _itemServiceMock.Setup(s => s.Add(It.Is<ItemModel>(m => m.SellerId == _sellerId)))
             .ReturnsAsync(_item1Id);
 
         //Act
@@ -200,7 +213,7 @@ public class ItemControllerTest
 
         _validatorAddMock.Verify(v => v.Validate(request), Times.Once());
         _validatorAddMock.VerifyNoOtherCalls();
-        _itemServiceMock.Verify(s => s.Add(It.Is<ItemModel>(m => m.CustomerId == _customerId)), Times.Once());
+        _itemServiceMock.Verify(s => s.Add(It.Is<ItemModel>(m => m.SellerId == _sellerId)), Times.Once());
         _itemServiceMock.VerifyNoOtherCalls();
     }
 
@@ -227,6 +240,69 @@ public class ItemControllerTest
         _validatorUpdateMock.Verify(v => v.Validate(request), Times.Once());
         _validatorUpdateMock.VerifyNoOtherCalls();
         _itemServiceMock.Verify(s => s.Update(It.Is<ItemModel>(m => m.Id == _item1Id)), Times.Once());
+        _itemServiceMock.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(null, Label = "no price lists the customer at the default price")]
+    [InlineData(45.0, Label = "a price gives the customer its own price")]
+    public async Task SetCustomer_GivenValidRequest_ReturnsNoContent(double? priceValue)
+    {
+        //Arrange
+        decimal? price = (decimal?)priceValue;
+        var request = new ItemCustomerRequest { Price = price };
+
+        _validatorCustomerMock.Setup(v => v.Validate(request))
+            .Returns(new ValidationResult());
+        _itemServiceMock.Setup(s => s.SetCustomer(_item1Id, _customerId, price))
+            .Returns(Task.CompletedTask);
+
+        //Act
+        var result = await _itemController.SetCustomer(_item1Id, _customerId, request);
+
+        //Assert
+        result.Should().BeOfType<NoContentResult>();
+
+        _validatorCustomerMock.Verify(v => v.Validate(request), Times.Once());
+        _validatorCustomerMock.VerifyNoOtherCalls();
+        _itemServiceMock.Verify(s => s.SetCustomer(_item1Id, _customerId, price), Times.Once());
+        _itemServiceMock.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task SetCustomer_GivenInvalidRequest_ThrowsValidationException()
+    {
+        //Arrange
+        var request = new ItemCustomerRequest { Price = 0m };
+
+        _validatorCustomerMock.Setup(v => v.Validate(request))
+            .Returns(new ValidationResult([new ValidationFailure(nameof(request.Price), "invalid value")]));
+
+        //Act
+        Func<Task> act = () => _itemController.SetCustomer(_item1Id, _customerId, request);
+
+        //Assert
+        await act.Should().ThrowAsync<ValidationException>();
+
+        _validatorCustomerMock.Verify(v => v.Validate(request), Times.Once());
+        _validatorCustomerMock.VerifyNoOtherCalls();
+        _itemServiceMock.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task RemoveCustomer_GivenIds_ReturnsNoContent()
+    {
+        //Arrange
+        _itemServiceMock.Setup(s => s.RemoveCustomer(_item1Id, _customerId))
+            .Returns(Task.CompletedTask);
+
+        //Act
+        var result = await _itemController.RemoveCustomer(_item1Id, _customerId);
+
+        //Assert
+        result.Should().BeOfType<NoContentResult>();
+
+        _itemServiceMock.Verify(s => s.RemoveCustomer(_item1Id, _customerId), Times.Once());
         _itemServiceMock.VerifyNoOtherCalls();
     }
 

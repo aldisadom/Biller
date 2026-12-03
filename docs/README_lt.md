@@ -4,8 +4,8 @@
 
 Biller yra sąskaitų išrašymo sistemos serverio dalis: REST API, kuri saugo naudotojus, pardavėjus,
 pirkėjus, prekes, sąskaitų serijas ir sąskaitas, ir kuria sąskaitų faktūrų bei atliktų darbų aktų
-PDF dokumentus lietuvių ir anglų kalbomis. Sistema turi vieną savininką ir veikia per Docker Compose
-mažame Linux kompiuteryje.
+PDF dokumentus lietuvių ir anglų kalbomis. Sistema turi kelis naudotojus, kurių kiekvienas turi
+savo pardavėjus, pirkėjus ir prekes, ir veikia per Docker Compose mažame Linux kompiuteryje.
 
 Šis failas yra [README.md](../README.md) vertimas. Komandos, keliai ir pavadinimai palikti tokie,
 kokie yra angliškame faile.
@@ -52,6 +52,16 @@ Pakeitimų rinkinio (changeset) failas, kurio git neseka, aplanke `migrations/sq
 Žinoma problema: ji atstato prieš atsisiųsdama (fetch), todėl įdiegia tą `master` šaką, kuri buvo
 atsisiųsta praėjusį kartą, ir tik antras paleidimas gauna naujausią. Kitoje šakoje pirmas
 paleidimas atstato tą šaką ir įdiegia vietinę `master` tokią, kokia ji yra.
+
+### Vietinis BillerContracts
+
+Norėdami dirbti su dar nepaskelbtais kontraktais, laikykite `BillerContracts` kopiją šalia šios
+(`../BillerContracts`) ir šios repozitorijos šaknyje sukurkite tuščią failą `.local-contracts` (git
+jo neseka). Tada Visual Studio, `dotnet build` ir `dotnet test`, testų scenarijai ir laikinas testų
+stekas kompiliuoja su `../BillerContracts`, o ne su NuGet paketu. Konteinerius paleiskite su
+`make run-local` (`docker compose -f docker-compose.yml -f docker-compose.local-contracts.yml up -d --build`).
+Ištrynus `.local-contracts`, vėl naudojamas paketas. `make run`, `make update` ir CI visada naudoja
+paketą, todėl šaka ten kompiliuojasi tik tada, kai jos BillerContracts versija paskelbta.
 
 ## Testavimas
 
@@ -111,6 +121,7 @@ Sąskaitos, kurių apmokėjimo terminas praėjo, tampa pradelstomis paleidžiant
 - `tests/xUnitTests`: moduliniai testai tuose pačiuose aplankuose kaip `src`.
 - `migrations/sql`: Liquibase pakeitimų rinkiniai (changeset).
 - `docs/plans`: po vieną planą kiekvienai Jira užduočiai.
+- [docs/api-restrictions.md](api-restrictions.md): ką API atmeta dėl išsaugotų duomenų ar pačios Biller taisyklių (angliškai).
 
 Susitarimai, paketų apribojimai ir peržiūros taisyklės yra [CLAUDE.md](../CLAUDE.md) ir
 [REVIEW.md](../REVIEW.md) failuose.

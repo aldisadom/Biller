@@ -1,5 +1,6 @@
 **/.classpath
 **/.dockerignore
+.local-contracts
 **/.env
 **/.git
 **/.gitignore

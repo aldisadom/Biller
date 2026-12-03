@@ -16,9 +16,10 @@ public class ItemAddRequestExample : IExamplesProvider<ItemAddRequest>
     {
         return new ItemAddRequest()
         {
-            CustomerId = Guid.NewGuid(),
+            SellerId = Guid.NewGuid(),
             Name = "Iron throne",
-            Price = 999999999999999m
+            Price = 999999999999999m,
+            CustomersOnly = true
         };
     }
 }

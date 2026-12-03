@@ -135,9 +135,11 @@ public class InvoiceService : IInvoiceService
         return await _invoiceRepository.MarkOverdue(today.ToDateTime(TimeOnly.MinValue));
     }
 
-    // Checks the seller, the customer and that every invoice item's item is the customer's. It checks
-    // no version: an empty one becomes the item's latest in InvoiceRepository.Add, and one the item
-    // doesn't have fails fk_invoice_items_item_id_version (BIL-85).
+    // Checks the seller, the customer and that the customer can use every invoice item's item (of its
+    // seller, and listed when customers-only). It checks no version: an empty one becomes the item's
+    // current version in InvoiceRepository.Add, an invoice item shows the invoice customer's price at
+    // its version when the invoice is read, and a version the item doesn't have fails
+    // fk_invoice_items_item_id_version (BIL-85, BIL-124).
     private async Task<CustomerModel> Validate(InvoiceModel invoiceData)
     {
         await _sellerService.GetForUser(invoiceData.SellerId, invoiceData.UserId);

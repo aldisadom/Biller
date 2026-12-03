@@ -10,6 +10,8 @@ public interface IItemService
     Task<(IEnumerable<ItemModel> Items, int TotalCount, int Page)> Get(ItemGetRequest? query);
     Task CheckForCustomer(List<Guid> ids, Guid customerId);
     Task<ItemModel> Get(Guid id, int? version);
-    Task<IEnumerable<ItemVersionModel>> GetVersions(Guid id);
+    Task<IEnumerable<ItemVersionModel>> GetVersions(Guid id, Guid? customerId);
+    Task SetCustomer(Guid id, Guid customerId, decimal? price);
+    Task RemoveCustomer(Guid id, Guid customerId);
     Task Update(ItemModel item);
 }

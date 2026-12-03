@@ -3,7 +3,7 @@ name: _write-plan
 model: opus
 effort: xhigh
 context: fork
-description: Plan a Biller Jira issue on Opus, in its own context — read the BIL issue with its links and comments, review it (blockers, gaps, conflicts with CLAUDE.md, REVIEW.md and other open plans), then check its existing plan against the code or write a new one in docs/plans/BIL-<n>-<slug>.md with the open questions at the top, and return the review, the plan's path and the questions. Use it whenever a BIL issue needs a plan, an existing plan needs checking against the code, or a plan needs the user's answers or a changed decision folded in — from _add-api-feature step 1, before any other change across several layers or repos, or alone when the user asks to plan an issue.
+description: Plan a Biller Jira issue on Opus, in its own context — read the BIL issue with its links and comments, review it (blockers, gaps, conflicts with CLAUDE.md, REVIEW.md and other open plans), then check its existing plan against the code or write a new one in docs/plans/BIL-<n>-<slug>.md with the open questions at the top, and return the review, the plan's path and the questions. Run it only when the user asks for it: to write an issue's plan, or to check or update a plan against the code. Don't run it on your own after each answer or changed decision; fold those into the plan file yourself.
 ---
 
 # Plan a Jira issue

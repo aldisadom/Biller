@@ -15,9 +15,12 @@ public class InvoiceRepository : IInvoiceRepository
         _dbConnection = dbConnection;
     }
 
-    // Invoice items show the name and price of the item version they name (BIL-85).
-    private const string ItemsSql = @"SELECT ii.*, v.name, v.price FROM invoice_items ii
+    // Invoice items show the name of the item version they name, and the invoice customer's price at
+    // that version when it has one, else the version's (BIL-85, BIL-124).
+    private const string ItemsSql = @"SELECT ii.*, v.name, COALESCE(cp.price, v.price) AS price FROM invoice_items ii
+                        JOIN invoices inv ON inv.id = ii.invoice_id
                         JOIN item_versions v ON v.item_id = ii.item_id AND v.version = ii.version
+                        LEFT JOIN item_customer_prices cp ON cp.item_id = ii.item_id AND cp.version = ii.version AND cp.customer_id = inv.customer_id
                         WHERE ii.invoice_id = ANY(@Ids)
                         ORDER BY ii.invoice_id, ii.line_no";
 
@@ -80,7 +83,8 @@ public class InvoiceRepository : IInvoiceRepository
         return (invoices, totalCount, foundPage);
     }
 
-    // An invoice item without a version gets its item's latest version (BIL-85).
+    // An invoice item without a version gets its item's current version; the customer's price at it
+    // shows when the invoice is read (ItemsSql, BIL-124).
     public async Task<Guid> Add(InvoiceEntity invoice)
     {
         string sql = @"WITH reserved AS (
@@ -103,7 +107,7 @@ public class InvoiceRepository : IInvoiceRepository
                         items_added AS (
                             INSERT INTO invoice_items (invoice_id, line_no, item_id, version, quantity, comments)
                             SELECT inv.id, ii.ord, ii.item_id,
-                                COALESCE(ii.version, (SELECT MAX(version) FROM item_versions WHERE item_id = ii.item_id)),
+                                COALESCE(ii.version, (SELECT i.version FROM items i WHERE i.id = ii.item_id)),
                                 ii.quantity, ii.comments
                             FROM inv, unnest(@ItemIds::uuid[], @Versions::int[], @Quantities::numeric[], @ItemComments::text[])
                                 WITH ORDINALITY AS ii(item_id, version, quantity, comments, ord)

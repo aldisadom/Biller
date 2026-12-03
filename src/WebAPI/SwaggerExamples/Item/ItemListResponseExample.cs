@@ -24,32 +24,35 @@ public class ItemListResponseExample : IExamplesProvider<ItemListResponse>
 
         itemListResponse.Items.Add(new ItemResponse()
         {
-            CustomerId = Guid.NewGuid(),
+            SellerId = Guid.NewGuid(),
             Id = Guid.NewGuid(),
             Name = "Iron throne",
             Price = 999999999999999m,
             Quantity = 1m,
-            Version = 3
+            Version = 3,
+            CustomersOnly = true
         });
 
         itemListResponse.Items.Add(new ItemResponse()
         {
-            CustomerId = Guid.NewGuid(),
+            SellerId = Guid.NewGuid(),
             Id = Guid.NewGuid(),
             Name = "Lanister backstab",
             Price = 0.01m,
             Quantity = 1m,
-            Version = 1
+            Version = 1,
+            CustomersOnly = false
         });
 
         itemListResponse.Items.Add(new ItemResponse()
         {
-            CustomerId = Guid.NewGuid(),
+            SellerId = Guid.NewGuid(),
             Id = Guid.NewGuid(),
             Name = "Hourly rate",
             Price = 10.00m,
             Quantity = 8m,
-            Version = 2
+            Version = 2,
+            CustomersOnly = false
         });
 
         return itemListResponse;
