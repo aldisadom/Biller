@@ -108,6 +108,8 @@ Every Biller repo has these limits. Keep them when updating packages.
   `_write-plan` on Opus (xhigh, in its own context), `_pr-review` on Opus (high). A new skill gets
   `model:` and `effort:` lines too.
 - Review rules: `REVIEW.md`. Past bugs to test reviews against: `docs/review-evals.md`.
+- `docs/api-restrictions.md` lists what each endpoint refuses because of saved data or Biller's own
+  rules (not input checks). A change that adds, removes or changes such a restriction updates it.
 - Before opening a PR, use the `_pre-pr` skill. The build and tests must pass: don't open a PR, or
   push code to one, with a build error or a failing test. A failure this change didn't cause is fixed
   on master first. CI also runs a Release build and the integration tests.

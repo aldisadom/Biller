@@ -121,6 +121,7 @@ Sąskaitos, kurių apmokėjimo terminas praėjo, tampa pradelstomis paleidžiant
 - `tests/xUnitTests`: moduliniai testai tuose pačiuose aplankuose kaip `src`.
 - `migrations/sql`: Liquibase pakeitimų rinkiniai (changeset).
 - `docs/plans`: po vieną planą kiekvienai Jira užduočiai.
+- [docs/api-restrictions.md](api-restrictions.md): ką API atmeta dėl išsaugotų duomenų ar pačios Biller taisyklių (angliškai).
 
 Susitarimai, paketų apribojimai ir peržiūros taisyklės yra [CLAUDE.md](../CLAUDE.md) ir
 [REVIEW.md](../REVIEW.md) failuose.
