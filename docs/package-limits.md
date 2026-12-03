@@ -1,7 +1,8 @@
 # Package limits
 
 Every Biller repo has these limits. Keep them when updating packages. CI's `Package limits` step
-(`.github/workflows/CI.yaml`) fails on the banned packages, a Moq outside the pin and plain `xunit.v3`.
+(`.github/workflows/CI.yaml`) checks only the `*.csproj` files, and fails on AutoMapper, FluentAssertions,
+AutoFixture, a Moq not pinned exactly as `[4.18.4,4.20.0)` and plain `xunit.v3`. Other mapping libraries are banned too (`CLAUDE.md`), by review.
 
 - Target `net10.0`. A package whose newest version needs a newer .NET stays on the last version that
   supports `net10.0`, until all four repos move .NET together.

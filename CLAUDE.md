@@ -68,8 +68,9 @@ on a small Linux PC.
 - No seed data in migrations.
 
 ## Package limits
-Read `docs/package-limits.md` before adding, updating or removing a package: target `net10.0`,
-QuestPDF Community licence, AwesomeAssertions, Moq pinned below 4.20.0, `xunit.v3.mtp-off`, strict PDFs.
+Read `docs/package-limits.md` before adding, updating or removing a package, or changing
+`AddPdfGenerator` or the PDF fonts: target `net10.0`, QuestPDF Community licence, AwesomeAssertions,
+Moq pinned below 4.20.0, `xunit.v3.mtp-off`, strict PDFs.
 
 ## Commands
 - Tests and coverage: `bash .claude/skills/_test-coverage/scripts/run-coverage.sh`

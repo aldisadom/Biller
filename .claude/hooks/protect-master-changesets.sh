@@ -14,6 +14,8 @@ case "$path" in
 esac
 
 changeset="migrations/sql/${path##*/migrations/sql/}"
+# A changeset merged since the last fetch must count too; offline, the local origin/master is used.
+timeout 10 git -C "${CLAUDE_PROJECT_DIR:-.}" fetch -q origin master 2>/dev/null
 if git -C "${CLAUDE_PROJECT_DIR:-.}" cat-file -e "origin/master:$changeset" 2>/dev/null; then
   echo "$changeset is already on master. Don't edit it: add a new changeset that fixes it (CLAUDE.md, Conventions)." >&2
   exit 2
