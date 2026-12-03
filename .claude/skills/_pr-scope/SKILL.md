@@ -20,8 +20,8 @@ Then go through what it printed:
 1. **Blockers**: stop and tell the user.
    - On `master`: the work needs its own `BIL-<n>-<slug>` branch.
    - A merge, rebase or cherry-pick in progress: finish or abort it first.
-   - A `ProjectReference` to BillerContracts: CI clones only Biller, so the PR can't build. See
-     `_add-api-feature`, section 1.
+   - A `ProjectReference` to BillerContracts other than the conditional `BillerLocalContracts` one:
+     CI clones only Biller, so the PR can't build. See `_add-api-feature`, section 1.
 2. **Uncommitted files**: ask whether they belong to this PR. The review and the tests see them
    either way, because the steps work on the working tree. Leave the ones that don't belong out
    with `bash .claude/skills/_pre-pr/scripts/pr-state.sh exclude <path>`, then run `scope.sh`

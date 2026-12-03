@@ -125,10 +125,11 @@ Steps:
    end calls the API only through these clients. Follow `../BillerContracts/CLAUDE.md`.
 2. **To build Biller against the unpublished contracts**, the user can run the `Publish` workflow
    on the contracts branch. From a branch other than master it publishes `<version>-preview.<run>`,
-   which Biller can reference on its branch, and CI can restore it. For a quick local try before
-   that, temporarily swap the PackageReference in `src/Domain/Domain.csproj` for
-   `<ProjectReference Include="..\..\..\BillerContracts\Contracts\Contracts.csproj" />`.
-   Tell the user you did this. It **must be reverted** before committing, because CI clones only Biller.
+   which Biller can reference on its branch, and CI can restore it. Before that, build against the
+   local checkout: create an empty `.local-contracts` file in the repo root (git-ignored; README,
+   "Local BillerContracts"). `dotnet`, Visual Studio, the test scripts and the test stack then use
+   `../BillerContracts`, and `make run-local` the local stack. Don't edit the references in the
+   `.csproj` files; CI and `make run` keep using the package.
 3. **Publishing is the user's action.** Once the contracts PR is merged, they run the `Publish`
    workflow on master (input `package_version`, the next version after the latest one on nuget.org;
    Biller may pin an older one). Both packages get that version. Run `_sync-repos`, then bump it in
@@ -231,8 +232,8 @@ tests show which files a feature needs. A new resource needs:
    using it.
 3. Summarize for the user: the files touched per layer, the migration name, the plan steps that are
    done and any that are left, and any pending
-   BillerContracts publish/version bump, including a reminder if the temporary ProjectReference is
-   still in place.
+   BillerContracts publish/version bump, including a reminder that the branch builds in CI only
+   once its BillerContracts version is published.
 
 Paste each command and the lines of its output that show the result (the `Passed!/Failed!` line,
 the changesets Liquibase ran). Don't say it passed without the output.

@@ -369,3 +369,6 @@ backup/
 
 # Claude Code worktrees
 .claude/worktrees/
+
+# Builds against the ../BillerContracts checkout (README, "Local BillerContracts")
+.local-contracts

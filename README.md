@@ -48,6 +48,16 @@ leaves it out (`bin/`, `obj/` and others). An untracked changeset file in `migra
 fetches, so it deploys the master that was fetched the time before, and only a second run gets the
 newest one. On another branch, the first run resets that branch and deploys the local `master` as it is.
 
+### Local BillerContracts
+
+To work with contracts that aren't published yet, keep the `BillerContracts` checkout next to this
+one (`../BillerContracts`) and create an empty `.local-contracts` file in this repo's root (it is
+git-ignored). Visual Studio, `dotnet build` and `dotnet test`, the test scripts and the throwaway
+test stack then build against `../BillerContracts` instead of the NuGet package. Run the containers
+with `make run-local` (`docker compose -f docker-compose.yml -f docker-compose.local-contracts.yml up -d --build`).
+Delete `.local-contracts` to go back to the package. `make run`, `make update` and CI always use
+the package, so a branch builds there only once its BillerContracts version is published.
+
 ## Test
 
 ```sh

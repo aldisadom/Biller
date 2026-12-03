@@ -53,6 +53,16 @@ Pakeitimų rinkinio (changeset) failas, kurio git neseka, aplanke `migrations/sq
 atsisiųsta praėjusį kartą, ir tik antras paleidimas gauna naujausią. Kitoje šakoje pirmas
 paleidimas atstato tą šaką ir įdiegia vietinę `master` tokią, kokia ji yra.
 
+### Vietinis BillerContracts
+
+Norėdami dirbti su dar nepaskelbtais kontraktais, laikykite `BillerContracts` kopiją šalia šios
+(`../BillerContracts`) ir šios repozitorijos šaknyje sukurkite tuščią failą `.local-contracts` (git
+jo neseka). Tada Visual Studio, `dotnet build` ir `dotnet test`, testų scenarijai ir laikinas testų
+stekas kompiliuoja su `../BillerContracts`, o ne su NuGet paketu. Konteinerius paleiskite su
+`make run-local` (`docker compose -f docker-compose.yml -f docker-compose.local-contracts.yml up -d --build`).
+Ištrynus `.local-contracts`, vėl naudojamas paketas. `make run`, `make update` ir CI visada naudoja
+paketą, todėl šaka ten kompiliuojasi tik tada, kai jos BillerContracts versija paskelbta.
+
 ## Testavimas
 
 ```sh
