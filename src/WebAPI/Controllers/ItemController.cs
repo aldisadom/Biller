@@ -180,8 +180,8 @@ public class ItemController : ControllerBase
     }
 
     /// <summary>
-    /// Remove a customer from an item, with its own price at the item's current version (400 while an
-    /// invoice of that customer uses it)
+    /// Remove a customer from an item, with its own price at the item's current version (400 while any
+    /// invoice of that customer uses the item)
     /// </summary>
     /// <param name="id">item id</param>
     /// <param name="customerId">customer id</param>

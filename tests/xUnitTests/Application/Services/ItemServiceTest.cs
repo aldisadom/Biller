@@ -344,22 +344,22 @@ public class ItemServiceTest
         _itemRepositoryMock.Verify(m => m.SetCustomer(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<decimal?>()), Times.Never());
     }
 
-    public static IEnumerable<TheoryDataRow<decimal?, bool>> GetAllowedRemoveCustomerTestData()
+    public static IEnumerable<TheoryDataRow<decimal?>> GetAllowedRemoveCustomerTestData()
     {
-        yield return new(null, true) { Label = "a customer without a price is unlisted even while invoices use the version" };
-        yield return new(45m, false) { Label = "a customer with a price no invoice uses is unlisted" };
+        yield return new((decimal?)null) { Label = "a customer without a price and without invoices of the item is unlisted" };
+        yield return new(45m) { Label = "a customer with a price and without invoices of the item is unlisted" };
     }
 
     [Theory]
     [MemberData(nameof(GetAllowedRemoveCustomerTestData))]
-    public async Task RemoveCustomer_GivenPriceNoInvoiceShows_RemovesCustomerOnRepository(decimal? setPrice, bool invoicesUse)
+    public async Task RemoveCustomer_GivenNoInvoicesOfTheItem_RemovesCustomerOnRepository(decimal? setPrice)
     {
         //Arrange
         Guid id = Guid.NewGuid();
         Guid customerId = Guid.NewGuid();
 
         _itemRepositoryMock.Setup(m => m.GetCustomerPrice(id, customerId))
-                        .ReturnsAsync(new ItemCustomerPriceCheckEntity { Version = 3, Price = setPrice, InvoicesUse = invoicesUse });
+                        .ReturnsAsync(new ItemCustomerPriceCheckEntity { Version = 3, Price = setPrice });
         _itemRepositoryMock.Setup(m => m.RemoveCustomer(id, customerId)).Returns(Task.CompletedTask);
 
         //Act
@@ -370,21 +370,29 @@ public class ItemServiceTest
         _itemRepositoryMock.Verify(m => m.RemoveCustomer(id, customerId), Times.Once());
     }
 
-    [Fact]
-    public async Task RemoveCustomer_GivenPriceAnInvoiceUses_ThrowsValidationException()
+    public static IEnumerable<TheoryDataRow<decimal?, bool>> GetRefusedRemoveCustomerTestData()
+    {
+        yield return new((decimal?)null, false) { Label = "a customer without a price whose invoice uses an older version stays listed" };
+        yield return new((decimal?)null, true) { Label = "a customer without a price whose invoice uses the current version stays listed" };
+        yield return new(45m, true) { Label = "a customer whose invoice uses its price stays listed" };
+    }
+
+    [Theory]
+    [MemberData(nameof(GetRefusedRemoveCustomerTestData))]
+    public async Task RemoveCustomer_GivenInvoicesOfTheItem_ThrowsValidationException(decimal? setPrice, bool invoicesUseCurrentVersion)
     {
         //Arrange
         Guid id = Guid.NewGuid();
         Guid customerId = Guid.NewGuid();
 
         _itemRepositoryMock.Setup(m => m.GetCustomerPrice(id, customerId))
-                        .ReturnsAsync(new ItemCustomerPriceCheckEntity { Version = 3, Price = 45m, InvoicesUse = true });
+                        .ReturnsAsync(new ItemCustomerPriceCheckEntity { Version = 3, Price = setPrice, InvoicesUse = invoicesUseCurrentVersion, InvoicesUseItem = true });
 
         //Act
         //Assert
         await _itemService.Invoking(x => x.RemoveCustomer(id, customerId))
                             .Should().ThrowAsync<FluentValidation.ValidationException>()
-                            .WithMessage($"Customer id {customerId} invoices use item {id} version 3");
+                            .WithMessage($"Customer id {customerId} invoices use item {id}");
 
         _itemRepositoryMock.Verify(m => m.GetCustomerPrice(id, customerId), Times.Once());
         _itemRepositoryMock.Verify(m => m.RemoveCustomer(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never());

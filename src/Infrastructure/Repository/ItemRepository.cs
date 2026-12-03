@@ -106,13 +106,15 @@ public class ItemRepository : IItemRepository
 
     public async Task<ItemCustomerPriceCheckEntity?> GetCustomerPrice(Guid id, Guid customerId)
     {
-        // The customer's price at the item's current version (null: none), and whether an invoice of
-        // that customer uses that version; null for an unknown item
+        // The customer's price at the item's current version (null: none), whether an invoice of that
+        // customer uses that version, and whether one uses the item at all; null for an unknown item
         string sql = @"SELECT i.version,
                                (SELECT cp.price FROM item_customer_prices cp
                                 WHERE cp.item_id = i.id AND cp.version = i.version AND cp.customer_id = @CustomerId) AS price,
                                EXISTS (SELECT 1 FROM invoice_items ii JOIN invoices inv ON inv.id = ii.invoice_id
-                                       WHERE ii.item_id = i.id AND ii.version = i.version AND inv.customer_id = @CustomerId) AS invoices_use
+                                       WHERE ii.item_id = i.id AND ii.version = i.version AND inv.customer_id = @CustomerId) AS invoices_use,
+                               EXISTS (SELECT 1 FROM invoice_items ii JOIN invoices inv ON inv.id = ii.invoice_id
+                                       WHERE ii.item_id = i.id AND inv.customer_id = @CustomerId) AS invoices_use_item
                         FROM items i
                         WHERE i.id=@Id";
 

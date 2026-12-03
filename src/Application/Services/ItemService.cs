@@ -80,13 +80,14 @@ public class ItemService : IItemService
         await _itemRepository.SetCustomer(id, customerId, price);
     }
 
+    // A customer with invoices that use the item, at any version, stays listed (BIL-124)
     public async Task RemoveCustomer(Guid id, Guid customerId)
     {
         ItemCustomerPriceCheckEntity customerPrice = await _itemRepository.GetCustomerPrice(id, customerId)
             ?? throw new NotFoundException($"Item:{id} not found");
 
-        if (customerPrice.InvoicesUse && customerPrice.Price is not null)
-            throw new ValidationException($"Customer id {customerId} invoices use item {id} version {customerPrice.Version}");
+        if (customerPrice.InvoicesUseItem)
+            throw new ValidationException($"Customer id {customerId} invoices use item {id}");
 
         await _itemRepository.RemoveCustomer(id, customerId);
     }

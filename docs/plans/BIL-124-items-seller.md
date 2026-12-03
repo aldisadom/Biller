@@ -201,9 +201,9 @@ From the issue (the user's), with what the code adds. "Changed 2026-12-01" marks
       price that must be > 0"; 400 "Customer id {c} already has a price for item {id} version {v}";
       400 "Customer id {c} invoices use item {id} version {v}" (setting a price, or deleting one, while
       an invoice of that customer uses the current version).
-    - `DELETE /items/{id}/customers/{customerId}`: 204 (decision 20); 404 for an unknown item; the
-      same "invoices use" 400 when the customer has a price at the current version that an invoice of
-      it uses. A customer that isn't listed: nothing to remove, still 204.
+    - `DELETE /items/{id}/customers/{customerId}`: 204 (decision 20); 404 for an unknown item; 400
+      "Customer id {c} invoices use item {id}" while any invoice of that customer uses the item. A
+      customer that isn't listed: nothing to remove, still 204 (when it has no invoices with it).
     - `GET /items/{id}` returns the default version (or `?version=`, any version, at the item's own
       price: it is the seller's view of its item) and `Customers`: each listed customer with the
       price it gets at the current version (always set: its own, else the default; 2026-11-29),
@@ -264,11 +264,12 @@ Added on 2026-12-01:
     rule stays (step 7 only adds the customer price to it). The checks are in `ItemService`, from one
     read (`ItemRepository.GetCustomerPrice`: the customer's price at the current version and whether
     an invoice of that customer uses that version); then one write. No race handling (decision 18).
-20. **Unlisting drops the customer's price at the current version** (the user's: only while no
-    invoice uses it). `DELETE /items/{id}/customers/{customerId}` removes the listing and the price at
-    `items.version`, in one statement, as `SetCustomer` without a price does; 400 while an invoice of
-    that customer uses that version and the customer has a price there. Its prices at older versions
-    stay, for the invoices on them.
+20. **Unlisting drops the customer's price at the current version** (the user's). `DELETE
+    /items/{id}/customers/{customerId}` removes the listing and the price at `items.version`, in one
+    statement; 400 "Customer id {c} invoices use item {id}" while any invoice of that customer uses
+    the item, at any version (changed 2026-12-03: was only an invoice on the current version when the
+    customer had a price there). So a listed customer with invoices stays listed and its invoices stay
+    editable. Its prices at older versions stay, for the invoices on them.
 
 ## Dependencies
 
@@ -551,8 +552,9 @@ customerId)`, `ICustomerService` in `ItemService`). **Change (2026-12-01):**
   null)` (404), `GetForSeller` (400), then `GetCustomerPrice`: with a price, 400 "Customer id {c}
   already has a price for item {id} version {v}" when one is set, else 400 "Customer id {c} invoices
   use item {id} version {v}" when `InvoicesUse`; without a price, that second 400 when a price is set
-  and `InvoicesUse`; then the repository. `RemoveCustomer`: `GetCustomerPrice` (404 when null), the
-  same "invoices use" 400 when a price is set and `InvoicesUse`, then the repository.
+  and `InvoicesUse`; then the repository. `RemoveCustomer`: `GetCustomerPrice` (404 when null), 400
+  "Customer id {c} invoices use item {id}" when `InvoicesUseItem` (any invoice of the customer uses
+  the item, at any version; decision 20), then the repository.
 - `InvoiceService.Validate`: back to master's call,
   `CheckForCustomer(invoiceData.Items.Select(ii => ii.ItemId).ToList(), invoiceData.CustomerId)`;
   its comment: an empty version becomes the item's current version in `InvoiceRepository.Add`, the
@@ -577,7 +579,7 @@ Done with the first model. **Change (2026-12-01):**
     customer already uses that version. Without a price the customer gets the default price from the
     current version on (400 while an invoice of it uses its price there)". Produces 400 and 404.
   - `RemoveCustomer`: "Remove a customer from an item, with its own price at the item's current
-    version (400 while an invoice of that customer uses it)". Produces 400 and 404.
+    version (400 while any invoice of that customer uses the item)". Produces 400 and 404.
 - `SwaggerExamples/Item/ItemVersionListResponseExample`: back to master's file (no `CustomerId`).
 
 ## Step 7: Rules, skills and READMEs
@@ -620,8 +622,9 @@ entities with a `SameAs` helper (`Customers` compares by reference). **Change (2
   naming each, in request order). `SetCustomer`: unknown item 404; customer of another seller 400;
   with a price: a price already set 400, an invoice uses the version 400, else the repository with
   the price; without a price: a set price an invoice uses 400, else the repository with null (no
-  price set, or not used). `RemoveCustomer`: `GetCustomerPrice` null 404; a set price an invoice uses
-  400; else the repository. Each 400 case verifies the repository write isn't called. The rest
+  price set, or not used). `RemoveCustomer`: `GetCustomerPrice` null 404; an invoice of the
+  customer uses the item (with or without a price, on the current or an older version) 400; else
+  the repository. Each 400 case verifies the repository write isn't called. The rest
   stays.
 - `Application/Services/InvoiceServiceTest`: back to master's `ItemIds` matcher and
   `CheckForCustomer(It.IsAny<List<Guid>>(), …)` setups and verifies (the branch's hunks for
@@ -659,8 +662,9 @@ failed each run). Tests that add their own user, seller and customers wait for
 - New `ItemCustomerPrice_InvoiceUses_Fail` (own data, waits for the invoice count tests like the
   other invoice-adding tests): an Alfa invoice on v1 at 50, then Alfa 45 at v1 gets 400 "Customer id
   {Alfa} invoices use item {id} version 1" and the invoice still shows 50; after a default change
-  (v2) Alfa 45 is set at v2; an Alfa invoice on v2 shows 45; then back to the default, and
-  `RemoveCustomer`, each get the same 400 for version 2, and the invoice still shows 45.
+  (v2) Alfa 45 is set at v2; an Alfa invoice on v2 shows 45; then back to the default gets the same
+  400 for version 2, `RemoveCustomer` gets 400 "Customer id {Alfa} invoices use item {id}", and the
+  invoice still shows 45.
 - `CustomerDelete_WhenListedOnItem_Success`: Beta's prices go with Beta (comment);
   `GetVersions(id, Alfa)` is [(1, Shovel, 50)] without `CustomerId`.
 
@@ -735,10 +739,11 @@ customer's version list), rendered against the test stack. **Change (2026-12-01)
 - Getting back an item's old customer on rollback (issue; decision 15 says what the rollback does).
 - After a rollback, the customer prices are lost: an invoice that showed one shows its version's
   price (decision 15, the user's).
-- A saved invoice whose item the customer can no longer use (removed from a customers-only item's
-  list later; turning `customers_only` on lists the invoices' customers, decision 7): it reads and
-  prints as before, but a `PUT` that keeps that line gets 400 until the customer is listed again or
-  the line is removed.
+- A saved invoice whose item the customer can no longer use: removing a customer with invoices is
+  refused (decision 20) and turning `customers_only` on lists the invoices' customers (decision 7),
+  so this needs a customer listed on no item from before this change with a customers-only item;
+  such an invoice reads and prints as before, but a `PUT` that keeps that line gets 400 until the
+  customer is listed again or the line is removed.
 - A customer's own name or quantity for an item: only the price.
 - A customer's price history on the item page: it shows the current prices and the item's own
   versions; `GET /items/{id}/versions?customerId=` has the rest.
