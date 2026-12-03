@@ -167,8 +167,9 @@ From the issue (the user's), with what the code adds. "Changed 2026-12-01" marks
    already uses that version (it would change). Without a `Price` it lists the customer and deletes
    its price at the current version, if any: the default price from this version on; 400 while an
    invoice of that customer uses that version. Its prices at older versions stay. A price equal to
-   the current version's price is refused (400; the user's, 2026-12-01), so a customer's price that
-   differs from the default is exactly an override, and the item page needs no extra field. The
+   the current version's price is a valid override (the user's, 2026-12-01; a "must differ" rule was
+   tried and dropped the same day), so `GET /items/{id}` lists each customer's overrides
+   (`ItemCustomerResponse.Prices`: version and price, oldest first) for the item page. The
    customer must be one of the item's seller's
    (`CustomerService.GetForSeller`), so a user can't list another user's customer on an item, or
    give it a price there.
@@ -179,7 +180,11 @@ From the issue (the user's), with what the code adds. "Changed 2026-12-01" marks
 7. **`item_versions` stays insert-only, and saved invoice items keep their versions.** A default
    name or price edit only adds rows, so it never changes a saved invoice or its PDF. A customer
    price is only inserted, or deleted while no invoice shows it (decisions 5, 19, 20), so it never
-   changes a saved invoice either. Turning `customers_only` on changes no saved invoice.
+   changes a saved invoice either. Turning `customers_only` on changes no saved invoice: `PUT
+   /items` that turns it from off to on also lists every customer whose invoices use the item, in
+   the same statement (the user's, 2026-12-02), so those invoices stay editable, and gives each
+   customer it lists the item's price as its override at the (new) current version, so no invoice
+   changes. Only on that change: a later `PUT` doesn't list a customer that was removed since.
 8. **An invoice item sent without a version gets `items.version`** (changed 2026-12-01; was the
    customer's own version). The customer's price needs no choosing: an invoice item shows the
    invoice customer's price at its version when there is one, else the version's
@@ -300,6 +305,9 @@ Done on BillerContracts branch `BIL-124-items-seller`, PR aldisadom/BillerContra
 **Change (2026-12-01):**
 
 - `Responses/Item/ItemVersionResponse`: remove `Guid? CustomerId` (back to master's file).
+- `Responses/Item/ItemCustomerResponse`: add `List<ItemCustomerPriceResponse> Prices = []`, new
+  `ItemCustomerPriceResponse` (`int Version`, `decimal Price`): the customer's overrides, oldest
+  first (decision 5). `7.0.0-preview.22`.
 - `Clients.Tests/ItemClientTest.cs`: the version list test drops `CustomerId = Id` (line 122).
 - `GetVersions(id, customerId)` stays: it now returns every version at that customer's prices.
 - README.md and docs/README_lt.md: nothing becomes wrong (they list the clients, not their fields).
@@ -540,8 +548,7 @@ customerId)`, `ICustomerService` in `ItemService`). **Change (2026-12-01):**
   master's signature and body (the ids `GetIdsForCustomer` doesn't return, in request order, in the
   message); its comment says what "can use" means: an item of the customer's seller, and listed when
   customers-only. `GetVersions`: code unchanged. `SetCustomer(id, customerId, price)`: `Get(id,
-  null)` (404), `GetForSeller` (400), with a price equal to the item's current price 400 "Customer
-  id {c} price must differ from item {id} price" (no number: the stored scale would show, 55.0), then `GetCustomerPrice`: with a price, 400 "Customer id {c}
+  null)` (404), `GetForSeller` (400), then `GetCustomerPrice`: with a price, 400 "Customer id {c}
   already has a price for item {id} version {v}" when one is set, else 400 "Customer id {c} invoices
   use item {id} version {v}" when `InvoicesUse`; without a price, that second 400 when a price is set
   and `InvoicesUse`; then the repository. `RemoveCustomer`: `GetCustomerPrice` (404 when null), the
@@ -644,7 +651,7 @@ failed each run). Tests that add their own user, seller and customers wait for
     again: 400 "already has a price".
   - Default 55: v2; Alfa and Beta v2 55 (nothing carried); `Customers` [(Alfa, 55)].
   - Rename "Hosting": v3; Alfa and Beta v3 Hosting 55.
-  - Alfa 55 (the default): 400 "price must differ". Alfa 90: Alfa v3 90; Alfa 80: 400.
+  - Alfa 90: Alfa v3 90; Alfa 80: 400. `Customers` [(Alfa, 90, Prices v1 45, v3 90)].
     `GetVersions(id)` and `GetVersions(id, Beta)`: (1, Web
     hosting, 50), (2, Web hosting, 55), (3, Hosting, 55); `GetVersions(id, Alfa)`: 45, 55, 90.
   - Alfa back to the default (no invoice uses v3): Alfa v3 55, `Customers` [(Alfa, 55)].
@@ -689,9 +696,9 @@ customer's version list), rendered against the test stack. **Change (2026-12-01)
   prices, so a line's price and the total match the API. "Refresh" appears after a default name or
   price change.
 - `Items/Items_id.razor` (the user's layout, 2026-12-01): the customers table has, per listed
-  customer, the default price (the item's), its override (the price it gets, when that differs from
-  the default; decision 5 makes that exact), a price box and Set (disabled, and its handler returns,
-  when the customer has an override), and Remove. The add row's dropdown lists only the seller's
+  customer, the default price (the item's), its override (from `Prices` at the item's version; when
+  it has none there, its latest earlier one as "earlier: v{n} {price}"), a price box and Set
+  (disabled, and its handler returns, when it has an override at the current version), and Remove. The add row's dropdown lists only the seller's
   customers not on the item yet, with an optional price and Add. Biller's 400s show through
   `AppErrorBoundary`, as on every other page; no new text.
 - `CLAUDE.md`, the `Invoices_update.razor` exception: "because each invoice item shows the name and
@@ -728,9 +735,10 @@ customer's version list), rendered against the test stack. **Change (2026-12-01)
 - Getting back an item's old customer on rollback (issue; decision 15 says what the rollback does).
 - After a rollback, the customer prices are lost: an invoice that showed one shows its version's
   price (decision 15, the user's).
-- A saved invoice whose item the customer can no longer use (unlisted, or `customers_only` turned
-  on later): it reads and prints as before, but a `PUT` that keeps that line gets 400 until the
-  customer is listed again or the line is removed.
+- A saved invoice whose item the customer can no longer use (removed from a customers-only item's
+  list later; turning `customers_only` on lists the invoices' customers, decision 7): it reads and
+  prints as before, but a `PUT` that keeps that line gets 400 until the customer is listed again or
+  the line is removed.
 - A customer's own name or quantity for an item: only the price.
 - A customer's price history on the item page: it shows the current prices and the item's own
   versions; `GET /items/{id}/versions?customerId=` has the rest.

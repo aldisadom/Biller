@@ -39,6 +39,19 @@ public class ItemRepository : IItemRepository
                                 ORDER BY c.company_name, c.id";
 
         item.Customers = (await _dbConnection.QueryAsync<ItemCustomerEntity>(customersSql, new { id })).ToList();
+
+        // Each listed customer's own prices, at every version, oldest first
+        string pricesSql = @"SELECT customer_id, version, price FROM item_customer_prices
+                             WHERE item_id=@Id
+                             ORDER BY version";
+
+        ILookup<Guid, ItemCustomerPriceEntity> pricesByCustomer =
+            (await _dbConnection.QueryAsync<(Guid CustomerId, int Version, decimal Price)>(pricesSql, new { id }))
+            .ToLookup(p => p.CustomerId, p => new ItemCustomerPriceEntity { Version = p.Version, Price = p.Price });
+
+        foreach (ItemCustomerEntity customer in item.Customers)
+            customer.Prices = pricesByCustomer[customer.CustomerId].ToList();
+
         return item;
     }
 
@@ -91,7 +104,7 @@ public class ItemRepository : IItemRepository
         return await _dbConnection.QueryAsync<Guid>(sql, new { ids, customerId });
     }
 
-    public async Task<ItemCustomerPriceEntity?> GetCustomerPrice(Guid id, Guid customerId)
+    public async Task<ItemCustomerPriceCheckEntity?> GetCustomerPrice(Guid id, Guid customerId)
     {
         // The customer's price at the item's current version (null: none), and whether an invoice of
         // that customer uses that version; null for an unknown item
@@ -103,7 +116,7 @@ public class ItemRepository : IItemRepository
                         FROM items i
                         WHERE i.id=@Id";
 
-        return await _dbConnection.QuerySingleOrDefaultAsync<ItemCustomerPriceEntity>(sql, new { id, customerId });
+        return await _dbConnection.QuerySingleOrDefaultAsync<ItemCustomerPriceCheckEntity>(sql, new { id, customerId });
     }
 
     public async Task<Guid> Add(ItemEntity item)
@@ -124,9 +137,12 @@ public class ItemRepository : IItemRepository
     {
         // Sets the quantity and customers_only, and adds the next version only when the name or price
         // differs from the current one. No customer price is carried: every customer is on the new
-        // version's price until it gets its own there.
+        // version's price until it gets its own there. Turning customers_only on (from off) lists
+        // every customer whose invoices use the item, so those invoices stay editable, and gives each
+        // customer it lists the item's price as its override at the resulting version (the same
+        // price, so no invoice changes).
         string sql = @"WITH item AS (
-                            SELECT i.id, i.version, v.name, v.price
+                            SELECT i.id, i.version, i.customers_only, v.name, v.price
                             FROM items i
                             JOIN item_versions v ON v.item_id = i.id AND v.version = i.version
                             WHERE i.id=@Id),
@@ -134,7 +150,22 @@ public class ItemRepository : IItemRepository
                             INSERT INTO item_versions (item_id, version, name, price)
                             SELECT id, version + 1, @Name, @Price FROM item
                             WHERE (name, price) IS DISTINCT FROM (@Name::varchar, @Price::numeric)
-                            RETURNING version)
+                            RETURNING version, price),
+                        invoice_customers_listed AS (
+                            INSERT INTO item_customers (item_id, customer_id)
+                            SELECT DISTINCT item.id, inv.customer_id
+                            FROM item
+                            JOIN invoice_items ii ON ii.item_id = item.id
+                            JOIN invoices inv ON inv.id = ii.invoice_id
+                            WHERE @CustomersOnly AND NOT item.customers_only
+                            ON CONFLICT DO NOTHING
+                            RETURNING item_id, customer_id),
+                        listed_prices AS (
+                            INSERT INTO item_customer_prices (item_id, version, customer_id, price)
+                            SELECT listed.item_id, COALESCE((SELECT version FROM new_version), item.version), listed.customer_id,
+                                   COALESCE((SELECT price FROM new_version), item.price)
+                            FROM invoice_customers_listed listed, item
+                            ON CONFLICT DO NOTHING)
                         UPDATE items i
                         SET quantity=@Quantity, customers_only=@CustomersOnly,
                             version = COALESCE((SELECT version FROM new_version), i.version)

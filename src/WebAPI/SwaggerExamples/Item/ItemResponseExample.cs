@@ -25,7 +25,12 @@ public class ItemResponseExample : IExamplesProvider<ItemResponse>
             CustomersOnly = true,
             Customers =
             [
-                new ItemCustomerResponse() { CustomerId = Guid.NewGuid(), Price = 45m },
+                new ItemCustomerResponse()
+                {
+                    CustomerId = Guid.NewGuid(),
+                    Price = 45m,
+                    Prices = [new ItemCustomerPriceResponse() { Version = 1, Price = 40m }, new ItemCustomerPriceResponse() { Version = 3, Price = 45m }]
+                },
                 new ItemCustomerResponse() { CustomerId = Guid.NewGuid(), Price = 999999999999999m }
             ]
         };

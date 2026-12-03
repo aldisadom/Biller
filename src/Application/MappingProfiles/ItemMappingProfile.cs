@@ -82,7 +82,8 @@ public static class ItemModelExtensions
         return new ItemCustomerEntity
         {
             CustomerId = from.CustomerId,
-            Price = from.Price
+            Price = from.Price,
+            Prices = from.Prices.Select(p => p.ToEntity()).ToList()
         };
     }
 
@@ -91,7 +92,8 @@ public static class ItemModelExtensions
         return new ItemCustomerModel
         {
             CustomerId = from.CustomerId,
-            Price = from.Price
+            Price = from.Price,
+            Prices = from.Prices.Select(p => p.ToModel()).ToList()
         };
     }
 
@@ -100,6 +102,34 @@ public static class ItemModelExtensions
         return new ItemCustomerResponse
         {
             CustomerId = from.CustomerId,
+            Price = from.Price,
+            Prices = from.Prices.Select(p => p.ToResponse()).ToList()
+        };
+    }
+
+    public static ItemCustomerPriceEntity ToEntity(this ItemCustomerPriceModel from)
+    {
+        return new ItemCustomerPriceEntity
+        {
+            Version = from.Version,
+            Price = from.Price
+        };
+    }
+
+    public static ItemCustomerPriceModel ToModel(this ItemCustomerPriceEntity from)
+    {
+        return new ItemCustomerPriceModel
+        {
+            Version = from.Version,
+            Price = from.Price
+        };
+    }
+
+    public static ItemCustomerPriceResponse ToResponse(this ItemCustomerPriceModel from)
+    {
+        return new ItemCustomerPriceResponse
+        {
+            Version = from.Version,
             Price = from.Price
         };
     }

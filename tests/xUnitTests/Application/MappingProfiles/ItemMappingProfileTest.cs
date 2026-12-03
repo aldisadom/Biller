@@ -129,7 +129,49 @@ public class ItemMappingProfileTest
     public void ToEntity_GivenCustomerModel_MapsAllProperties()
     {
         //Arrange
-        var from = new ItemCustomerModel { CustomerId = Guid.NewGuid(), Price = 45m };
+        var from = new ItemCustomerModel { CustomerId = Guid.NewGuid(), Price = 45m, Prices = [new() { Version = 2, Price = 45m }] };
+
+        //Act
+        var to = from.ToEntity();
+
+        //Assert
+        MappingTestHelper.TestMapp(from, to, MapStyle.MappedAllTo, ["Prices"]);
+        to.Prices.Should().BeEquivalentTo(from.Prices);
+    }
+
+    [Fact]
+    public void ToModel_GivenCustomerEntity_MapsAllProperties()
+    {
+        //Arrange
+        var from = new ItemCustomerEntity { CustomerId = Guid.NewGuid(), Price = 45m, Prices = [new() { Version = 2, Price = 45m }] };
+
+        //Act
+        var to = from.ToModel();
+
+        //Assert
+        MappingTestHelper.TestMapp(from, to, MapStyle.MappedAllTo, ["Prices"]);
+        to.Prices.Should().BeEquivalentTo(from.Prices);
+    }
+
+    [Fact]
+    public void ToResponse_GivenCustomerModel_MapsAllProperties()
+    {
+        //Arrange
+        var from = new ItemCustomerModel { CustomerId = Guid.NewGuid(), Price = 45m, Prices = [new() { Version = 2, Price = 45m }] };
+
+        //Act
+        var to = from.ToResponse();
+
+        //Assert
+        MappingTestHelper.TestMapp(from, to, MapStyle.MappedAllTo, ["Prices"]);
+        to.Prices.Should().BeEquivalentTo(from.Prices);
+    }
+
+    [Fact]
+    public void ToEntity_GivenCustomerPriceModel_MapsAllProperties()
+    {
+        //Arrange
+        var from = new ItemCustomerPriceModel { Version = 2, Price = 45m };
 
         //Act
         var to = from.ToEntity();
@@ -139,10 +181,10 @@ public class ItemMappingProfileTest
     }
 
     [Fact]
-    public void ToModel_GivenCustomerEntity_MapsAllProperties()
+    public void ToModel_GivenCustomerPriceEntity_MapsAllProperties()
     {
         //Arrange
-        var from = new ItemCustomerEntity { CustomerId = Guid.NewGuid(), Price = 45m };
+        var from = new ItemCustomerPriceEntity { Version = 2, Price = 45m };
 
         //Act
         var to = from.ToModel();
@@ -152,10 +194,10 @@ public class ItemMappingProfileTest
     }
 
     [Fact]
-    public void ToResponse_GivenCustomerModel_MapsAllProperties()
+    public void ToResponse_GivenCustomerPriceModel_MapsAllProperties()
     {
         //Arrange
-        var from = new ItemCustomerModel { CustomerId = Guid.NewGuid(), Price = 45m };
+        var from = new ItemCustomerPriceModel { Version = 2, Price = 45m };
 
         //Act
         var to = from.ToResponse();

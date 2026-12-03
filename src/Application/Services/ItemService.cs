@@ -62,17 +62,13 @@ public class ItemService : IItemService
     }
 
     // A customer's price at the item's current version is set once, and set or deleted only while no
-    // invoice of that customer uses that version, so no saved invoice changes. It must differ from
-    // the item's price there, so a customer price that differs from the default is an override (BIL-124).
+    // invoice of that customer uses that version, so no saved invoice changes (BIL-124).
     public async Task SetCustomer(Guid id, Guid customerId, decimal? price)
     {
         ItemModel item = await Get(id, null);
         await _customerService.GetForSeller(customerId, item.SellerId);
 
-        if (price == item.Price)
-            throw new ValidationException($"Customer id {customerId} price must differ from item {id} price");
-
-        ItemCustomerPriceEntity customerPrice = await _itemRepository.GetCustomerPrice(id, customerId)
+        ItemCustomerPriceCheckEntity customerPrice = await _itemRepository.GetCustomerPrice(id, customerId)
             ?? throw new NotFoundException($"Item:{id} not found");
 
         if (price is not null && customerPrice.Price is not null)
@@ -86,7 +82,7 @@ public class ItemService : IItemService
 
     public async Task RemoveCustomer(Guid id, Guid customerId)
     {
-        ItemCustomerPriceEntity customerPrice = await _itemRepository.GetCustomerPrice(id, customerId)
+        ItemCustomerPriceCheckEntity customerPrice = await _itemRepository.GetCustomerPrice(id, customerId)
             ?? throw new NotFoundException($"Item:{id} not found");
 
         if (customerPrice.InvoicesUse && customerPrice.Price is not null)

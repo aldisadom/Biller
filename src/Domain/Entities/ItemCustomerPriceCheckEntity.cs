@@ -1,6 +1,6 @@
 namespace Domain.Entities;
 
-public record ItemCustomerPriceEntity
+public record ItemCustomerPriceCheckEntity
 {
     public int Version { get; set; }
     public decimal? Price { get; set; }
