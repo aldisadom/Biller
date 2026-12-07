@@ -13,10 +13,12 @@ namespace Application.Services;
 public class ItemService : IItemService
 {
     private readonly IItemRepository _itemRepository;
+    private readonly ICustomerService _customerService;
 
-    public ItemService(IItemRepository itemRepository)
+    public ItemService(IItemRepository itemRepository, ICustomerService customerService)
     {
         _itemRepository = itemRepository;
+        _customerService = customerService;
     }
 
     public async Task<ItemModel> Get(Guid id, int? version)
@@ -29,9 +31,9 @@ public class ItemService : IItemService
         return itemEntity.ToModel();
     }
 
-    public async Task<IEnumerable<ItemVersionModel>> GetVersions(Guid id)
+    public async Task<IEnumerable<ItemVersionModel>> GetVersions(Guid id, Guid? customerId)
     {
-        List<ItemVersionEntity> versions = (await _itemRepository.GetVersions(id)).ToList();
+        List<ItemVersionEntity> versions = (await _itemRepository.GetVersions(id, customerId)).ToList();
 
         if (versions.Count == 0)
             throw new NotFoundException($"Item:{id} not found");
@@ -44,11 +46,12 @@ public class ItemService : IItemService
         int page = query?.Page ?? 1;
         var pageSize = query?.PageSize ?? PageSize.p25;
 
-        var (itemEntities, totalCount, returnedPage) = await _itemRepository.Get(query?.CustomerId, page, (int)pageSize);
+        var (itemEntities, totalCount, returnedPage) = await _itemRepository.Get(query?.SellerId, query?.CustomerId, page, (int)pageSize);
 
         return (itemEntities.Select(i => i.ToModel()), totalCount, returnedPage);
     }
 
+    // The customer can use an item of its seller, and one that is customers-only only when it is listed on it
     public async Task CheckForCustomer(List<Guid> ids, Guid customerId)
     {
         HashSet<Guid> ownItemIds = (await _itemRepository.GetIdsForCustomer(ids, customerId)).ToHashSet();
@@ -56,6 +59,37 @@ public class ItemService : IItemService
 
         if (invalidIds.Count != 0)
             throw new ValidationException($"Items id {string.Join(" ", invalidIds)} is invalid for customer id {customerId}");
+    }
+
+    // A customer's price at the item's current version is set once, and set or deleted only while no
+    // invoice of that customer uses that version, so no saved invoice changes (BIL-124).
+    public async Task SetCustomer(Guid id, Guid customerId, decimal? price)
+    {
+        ItemModel item = await Get(id, null);
+        await _customerService.GetForSeller(customerId, item.SellerId);
+
+        ItemCustomerPriceCheckEntity customerPrice = await _itemRepository.GetCustomerPrice(id, customerId)
+            ?? throw new NotFoundException($"Item:{id} not found");
+
+        if (price is not null && customerPrice.Price is not null)
+            throw new ValidationException($"Customer id {customerId} already has a price for item {id} version {customerPrice.Version}");
+
+        if (customerPrice.InvoicesUse && (price is not null || customerPrice.Price is not null))
+            throw new ValidationException($"Customer id {customerId} invoices use item {id} version {customerPrice.Version}");
+
+        await _itemRepository.SetCustomer(id, customerId, price);
+    }
+
+    // A customer with invoices that use the item, at any version, stays listed (BIL-124)
+    public async Task RemoveCustomer(Guid id, Guid customerId)
+    {
+        ItemCustomerPriceCheckEntity customerPrice = await _itemRepository.GetCustomerPrice(id, customerId)
+            ?? throw new NotFoundException($"Item:{id} not found");
+
+        if (customerPrice.InvoicesUseItem)
+            throw new ValidationException($"Customer id {customerId} invoices use item {id}");
+
+        await _itemRepository.RemoveCustomer(id, customerId);
     }
 
     public async Task<Guid> Add(ItemModel item)

@@ -15,7 +15,7 @@ public class ItemAddValidator : AbstractValidator<ItemAddRequest>
     /// <param name="documentTextChecker">knows which characters the invoice PDF can show</param>
     public ItemAddValidator(IDocumentTextChecker documentTextChecker)
     {
-        RuleFor(x => x.CustomerId).NotEmpty().WithMessage("Please specify customer Id");
+        RuleFor(x => x.SellerId).NotEmpty().WithMessage("Please specify seller Id");
         RuleFor(x => x.Name).NotEmpty().WithMessage("Please specify name");
         RuleFor(x => x.Price).GreaterThan(0.0M).WithMessage("Please provide price that must be > 0");
         RuleFor(x => x.Quantity).NotEmpty().WithMessage("Please specify quantity")

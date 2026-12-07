@@ -43,6 +43,17 @@ wait_for() { # <seconds> <command...>
   return 1
 }
 
+# A checkout with a .local-contracts file builds against the BillerContracts checkout next to it
+# instead of the NuGet package (Biller README, "Local BillerContracts").
+local_contracts() { # <repo dir>; sets CONTRACTS_ARGS
+  CONTRACTS_ARGS=()
+  [[ -f "$1/.local-contracts" ]] || return 0
+  local contracts; contracts="$(cd "$1/.." && pwd)/BillerContracts"
+  [[ -d "$contracts" ]] || die "$1 has .local-contracts but there is no $contracts"
+  echo "   with BillerContracts from $contracts ($(git -C "$contracts" branch --show-current))"
+  CONTRACTS_ARGS=(--build-context "contracts=$contracts" --build-arg BILLER_LOCAL_CONTRACTS=true)
+}
+
 # The Biller checkout the running stack was built from, saved as a label on the database container.
 stack_biller() { docker inspect -f '{{ index .Config.Labels "biller-test.biller" }}' "$DB" 2>/dev/null; }
 
@@ -91,7 +102,8 @@ cmd_up() {
   echo "$out" | grep -E "Run:|Previously run:|Update has been successful|ERROR"
 
   echo ">> API image"
-  docker build -q -t "$API_IMAGE" -f "$dockerfile" "$biller" >/dev/null \
+  local_contracts "$biller"
+  docker build -q -t "$API_IMAGE" "${CONTRACTS_ARGS[@]}" -f "$dockerfile" "$biller" >/dev/null \
     || die "API image build failed (run: docker build -f $dockerfile $biller)"
   docker run -d --name "$API" --network "$NET" -e ASPNETCORE_ENVIRONMENT=Dev \
     -e ASPNETCORE_HTTP_PORTS=8070 -e ASPNETCORE_HTTPS_PORTS= -v "$biller/Fonts:/Fonts" \
@@ -101,7 +113,8 @@ cmd_up() {
 
   if [[ $frontend -eq 1 ]]; then
     echo ">> Front end from $frontend_repo ($(git -C "$frontend_repo" branch --show-current))"
-    docker build -q -t "$FRONTEND_IMAGE" -f "$frontend_repo/src/FrontEnd/Dockerfile" "$frontend_repo" >/dev/null \
+    local_contracts "$frontend_repo"
+    docker build -q -t "$FRONTEND_IMAGE" "${CONTRACTS_ARGS[@]}" -f "$frontend_repo/src/FrontEnd/Dockerfile" "$frontend_repo" >/dev/null \
       || die "front-end image build failed"
     local inner="http://$API:8070"
     docker run -d --name "$FRONTEND" --network "$NET" -e ASPNETCORE_ENVIRONMENT=Dev \
@@ -133,7 +146,7 @@ cmd_seed() {
   seller="$(post sellers "{\"userId\":\"$user\",\"email\":\"seller$tag@casterlyrock.com\",\"companyName\":\"Lannister gold\",\"companyNumber\":\"123\",\"street\":\"Lion st\",\"city\":\"Casterly Rock\",\"state\":\"Westerlands\",\"phone\":\"+1\",\"bankName\":\"Iron bank\",\"bankNumber\":\"LT01\"}")" || die "adding the seller failed"
   series="$(post series "{\"sellerId\":\"$seller\",\"name\":\"WF\"}")" || die "adding the series failed"
   customer="$(post customers "{\"sellerId\":\"$seller\",\"email\":\"ned$tag@winterfell.com\",\"companyName\":\"Winterfell\",\"companyNumber\":\"456\",\"street\":\"North st\",\"city\":\"Winterfell\",\"state\":\"North\",\"phone\":\"+2\",\"seriesId\":\"$series\"}")" || die "adding the customer failed"
-  item="$(post items "{\"customerId\":\"$customer\",\"name\":\"Iron throne\",\"price\":10,\"quantity\":5}")" || die "adding the item failed"
+  item="$(post items "{\"sellerId\":\"$seller\",\"name\":\"Iron throne\",\"price\":10,\"quantity\":5}")" || die "adding the item failed"
   invoice="$(post invoices "{\"userId\":\"$user\",\"sellerId\":\"$seller\",\"customerId\":\"$customer\",\"items\":[{\"id\":\"$item\",\"quantity\":2}],\"comments\":\"Lannisters pay their debts\",\"dueDate\":\"$due\",\"createdDate\":\"$today\"}")" || die "adding the invoice failed"
   echo "user=$user"
   echo "seller=$seller"

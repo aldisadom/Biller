@@ -1,0 +1,9 @@
+# Builds the API against the ../BillerContracts checkout instead of the NuGet package:
+# make run-local (docker compose -f docker-compose.yml -f docker-compose.local-contracts.yml up -d --build).
+services:
+  webapi:
+    build:
+      additional_contexts:
+        contracts: ../BillerContracts
+      args:
+        BILLER_LOCAL_CONTRACTS: "true"

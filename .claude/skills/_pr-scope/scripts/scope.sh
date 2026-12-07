@@ -69,7 +69,8 @@ if [[ -n "$contracts" ]]; then
   RISKS+=("BillerContracts ${old:-(new reference)} -> ${new:-removed}")
   [[ "$new" == *-* ]] && RISKS+=("BillerContracts $new is a pre-release: replace it with a released version before merging")
 fi
-git diff -U0 "$BASE" "$TREE" -- '*.csproj' | grep -qE '^\+ *<ProjectReference[^>]*BillerContracts' \
+# The conditional one (only with a .local-contracts file, README "Local BillerContracts") is fine
+git diff -U0 "$BASE" "$TREE" -- '*.csproj' | grep -E '^\+ *<ProjectReference[^>]*BillerContracts' | grep -qv 'BillerLocalContracts' \
   && BLOCKERS+=("ProjectReference to BillerContracts: CI clones only this repo, so it can't build it")
 numbering="$(grep -E '^src/Infrastructure/Repository/(Invoice|Series)Repository\.cs$' <<< "$CHANGED" | xargs -r -n1 basename | paste -sd, - | sed 's/,/, /g')"
 [[ -n "$numbering" ]] && RISKS+=("invoice numbering or series: $numbering")

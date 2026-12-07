@@ -39,6 +39,7 @@ public static class DependencyInjection
         services.AddScoped<IValidator<ItemAddRequest>, ItemAddValidator>();
         services.AddScoped<IValidator<ItemUpdateRequest>, ItemUpdateValidator>();
         services.AddScoped<IValidator<ItemGetRequest>, ItemGetValidator>();
+        services.AddScoped<IValidator<ItemCustomerRequest>, ItemCustomerValidator>();
 
         services.AddScoped<IValidator<InvoiceAddRequest>, InvoiceAddValidator>();
         services.AddScoped<IValidator<InvoiceGenerateRequest>, InvoiceGenerateValidator>();
