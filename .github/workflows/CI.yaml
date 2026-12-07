@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [ master ]
 
+# No job pushes, comments or publishes, so the token only reads.
+permissions:
+  contents: read
+
 env:
   DOTNET_VERSION: '10.0.x'
   DOTNET_CONFIGURATION: Release
@@ -23,6 +27,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Package limits
+        # docs/package-limits.md
+        run: |
+          csproj=$(git ls-files '*.csproj')
+          failed=0
+          grep -nE 'Include="(AutoMapper|FluentAssertions|AutoFixture)[".]' $csproj \
+            && { echo "::error::AutoMapper, FluentAssertions and AutoFixture are not allowed"; failed=1; }
+          grep -n 'Include="Moq"' $csproj | grep -v 'Version="\[4.18.4,4.20.0)"' \
+            && { echo "::error::Moq must be pinned as [4.18.4,4.20.0)"; failed=1; }
+          grep -n 'Include="xunit.v3"' $csproj \
+            && { echo "::error::Use xunit.v3.mtp-off, not xunit.v3"; failed=1; }
+          exit $failed
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}

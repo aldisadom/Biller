@@ -14,7 +14,7 @@ public static class EmailValidator
             var addr = new System.Net.Mail.MailAddress(email);
             return addr.Address == trimmedEmail;
         }
-        catch
+        catch (Exception e) when (e is FormatException or ArgumentException)
         {
             return false;
         }

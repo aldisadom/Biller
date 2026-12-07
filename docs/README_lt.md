@@ -123,8 +123,8 @@ Sąskaitos, kurių apmokėjimo terminas praėjo, tampa pradelstomis paleidžiant
 - `docs/plans`: po vieną planą kiekvienai Jira užduočiai.
 - [docs/api-restrictions.md](api-restrictions.md): ką API atmeta dėl išsaugotų duomenų ar pačios Biller taisyklių (angliškai).
 
-Susitarimai, paketų apribojimai ir peržiūros taisyklės yra [CLAUDE.md](../CLAUDE.md) ir
-[REVIEW.md](../REVIEW.md) failuose.
+Susitarimai ir peržiūros taisyklės yra [CLAUDE.md](../CLAUDE.md) ir [REVIEW.md](../REVIEW.md)
+failuose, paketų apribojimai – [package-limits.md](package-limits.md).
 
 ## Migracijos
 
