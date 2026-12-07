@@ -13,6 +13,7 @@ public class ItemSwaggerExampleTest
         yield return new(() => new ItemListResponseExample().GetExamples()) { Label = "item list response example has no empty properties" };
         yield return new(() => new ItemVersionListResponseExample().GetExamples()) { Label = "item version list response example has no empty properties" };
         yield return new(() => new ItemResponseExample().GetExamples()) { Label = "item response example has no empty properties" };
+        yield return new(() => new ItemCustomerRequestExample().GetExamples()) { Label = "item customer request example has no empty properties" };
     }
 
     [Theory]

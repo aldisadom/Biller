@@ -38,6 +38,7 @@ public class DependencyInjectionTests
         [typeof(IValidator<ItemAddRequest>)] = typeof(ItemAddValidator),
         [typeof(IValidator<ItemUpdateRequest>)] = typeof(ItemUpdateValidator),
         [typeof(IValidator<ItemGetRequest>)] = typeof(ItemGetValidator),
+        [typeof(IValidator<ItemCustomerRequest>)] = typeof(ItemCustomerValidator),
         [typeof(IValidator<InvoiceAddRequest>)] = typeof(InvoiceAddValidator),
         [typeof(IValidator<InvoiceGenerateRequest>)] = typeof(InvoiceGenerateValidator),
         [typeof(IValidator<InvoiceUpdateRequest>)] = typeof(InvoiceUpdateValidator),

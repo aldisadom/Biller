@@ -3,8 +3,9 @@
 [Lietuviškai](docs/README_lt.md)
 
 Biller is an invoicing backend: a REST API that keeps users, sellers, customers, items, invoice
-series and invoices, and makes invoice and job-done-act PDFs in Lithuanian and English. It has one
-owner and runs in Docker Compose on a small Linux PC.
+series and invoices, and makes invoice and job-done-act PDFs in Lithuanian and English. It has several
+users, each with their own sellers, customers and items, and runs in Docker Compose on a small
+Linux PC.
 
 ## The four repos
 
@@ -46,6 +47,16 @@ leaves it out (`bin/`, `obj/` and others). An untracked changeset file in `migra
 (`.sql`, `.yaml`, `.yml`, `.xml` or `.json`) is run against the database, so don't leave one there. Known problem: it resets before it
 fetches, so it deploys the master that was fetched the time before, and only a second run gets the
 newest one. On another branch, the first run resets that branch and deploys the local `master` as it is.
+
+### Local BillerContracts
+
+To work with contracts that aren't published yet, keep the `BillerContracts` checkout next to this
+one (`../BillerContracts`) and create an empty `.local-contracts` file in this repo's root (it is
+git-ignored). Visual Studio, `dotnet build` and `dotnet test`, the test scripts and the throwaway
+test stack then build against `../BillerContracts` instead of the NuGet package. Run the containers
+with `make run-local` (`docker compose -f docker-compose.yml -f docker-compose.local-contracts.yml up -d --build`).
+Delete `.local-contracts` to go back to the package. `make run`, `make update` and CI always use
+the package, so a branch builds there only once its BillerContracts version is published.
 
 ## Test
 
@@ -102,6 +113,7 @@ Invoices that are past their due date become overdue when the API starts and eve
 - `tests/xUnitTests`: unit tests, in the same folders as `src`.
 - `migrations/sql`: Liquibase changesets.
 - `docs/plans`: one plan per Jira issue.
+- [docs/api-restrictions.md](docs/api-restrictions.md): what the API refuses because of saved data or Biller's own rules.
 
 The conventions and review rules are in [CLAUDE.md](CLAUDE.md) and [REVIEW.md](REVIEW.md), the
 package limits in [docs/package-limits.md](docs/package-limits.md).

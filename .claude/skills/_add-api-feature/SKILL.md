@@ -44,9 +44,10 @@ key and go to step 1. If not, create it first:
      the main design decisions, the repos and steps, its open questions) in a few lines. Then ask
      whether `_write-plan` should check it against the code and update it. Yes: run it as below.
      No: skip `_write-plan`, take the plan as it is and go to step 3.
-   - **Not found:** `_write-plan` writes one; run it as below.
+   - **Not found:** ask whether `_write-plan` should write one. Yes: run it as below.
 
-   Run `_write-plan BIL-<n>`. It runs in its
+   `_write-plan` runs only when the user asks for it, never on its own after an answer or a
+   changed decision. Run `_write-plan BIL-<n>`. It runs in its
    own context, doesn't see this conversation and remembers nothing between runs, so keep a list
    of what the user has decided (details, answers, "go on despite the blocker", "leave <repo> out")
    and pass **all of it on every run**. It reads and reviews the issue, checks the existing plan
@@ -62,18 +63,19 @@ key and go to step 1. If not, create it first:
 
    Go to step 3 when it returned a plan and the user has nothing left to decide: every blocker that
    isn't Done is one the list says to go on despite, every unread repo the plan needs is one the
-   list leaves out, and there are no open questions. Otherwise add the answers to the list, run `_write-plan` again with
-   the whole list, and repeat this step with what that run returns. Don't start another run while
-   answers are still missing, and stop when the user doesn't want to go on.
-3. **Approval:** when `_write-plan` ran and returned anything but `unchanged`, or the plan file isn't
-   committed yet (`git status --porcelain docs/plans/BIL-<n>-*` shows it), show the plan and wait
+   list leaves out, and there are no open questions. Otherwise add the answers to the list and
+   write them into the plan file yourself (the decisions, the steps they change, and the open
+   questions they close). Run `_write-plan` again, with the whole list, only when the user asks
+   for it. Stop when the user doesn't want to go on.
+3. **Approval:** when `_write-plan` ran and returned anything but `unchanged`, the plan file changed,
+   or it isn't committed yet (`git status --porcelain docs/plans/BIL-<n>-*` shows it), show the plan and wait
    for approval before writing code. Offer to add
    `Plan: docs/plans/BIL-<n>-<slug>.md in the Biller repo.` to the top of the issue description.
    Edit Jira only after the user agrees.
 4. **An approved plan:** report the differences `_write-plan` found, if it ran. Follow the plan's design
    decisions and step order; don't re-decide them. If the code makes a decision wrong or a step
-   impossible, stop and tell the user; once they agree, add the change to the list, run
-   `_write-plan`, then step 3.
+   impossible, stop and tell the user; once they agree, add the change to the list and write it
+   into the plan file yourself (or run `_write-plan` when the user asks for it), then step 3.
    - Migration numbers in a plan are guesses; take the next free one (`_add-db-migration`).
    - When the plan names other repos (BillerContracts, BillerFrontEnd, BillioIntegrationTest),
      those steps go on branches with Biller's branch name there.
@@ -123,10 +125,11 @@ Steps:
    end calls the API only through these clients. Follow `../BillerContracts/CLAUDE.md`.
 2. **To build Biller against the unpublished contracts**, the user can run the `Publish` workflow
    on the contracts branch. From a branch other than master it publishes `<version>-preview.<run>`,
-   which Biller can reference on its branch, and CI can restore it. For a quick local try before
-   that, temporarily swap the PackageReference in `src/Domain/Domain.csproj` for
-   `<ProjectReference Include="..\..\..\BillerContracts\Contracts\Contracts.csproj" />`.
-   Tell the user you did this. It **must be reverted** before committing, because CI clones only Biller.
+   which Biller can reference on its branch, and CI can restore it. Before that, build against the
+   local checkout: create an empty `.local-contracts` file in the repo root (git-ignored; README,
+   "Local BillerContracts"). `dotnet`, Visual Studio, the test scripts and the test stack then use
+   `../BillerContracts`, and `make run-local` the local stack. Don't edit the references in the
+   `.csproj` files; CI and `make run` keep using the package.
 3. **Publishing is the user's action.** Once the contracts PR is merged, they run the `Publish`
    workflow on master (input `package_version`, the next version after the latest one on nuget.org;
    Biller may pin an older one). Both packages get that version. Run `_sync-repos`, then bump it in
@@ -229,8 +232,8 @@ tests show which files a feature needs. A new resource needs:
    using it.
 3. Summarize for the user: the files touched per layer, the migration name, the plan steps that are
    done and any that are left, and any pending
-   BillerContracts publish/version bump, including a reminder if the temporary ProjectReference is
-   still in place.
+   BillerContracts publish/version bump, including a reminder that the branch builds in CI only
+   once its BillerContracts version is published.
 
 Paste each command and the lines of its output that show the result (the `Passed!/Failed!` line,
 the changesets Liquibase ran). Don't say it passed without the output.

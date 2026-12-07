@@ -1,7 +1,7 @@
 # Biller
 
-Invoicing backend: REST API plus invoice and act PDFs (LT, EN). One owner, runs in docker compose
-on a small Linux PC.
+Invoicing backend: REST API plus invoice and act PDFs (LT, EN). Several users, each with their own
+sellers, customers and items; runs in docker compose on a small Linux PC.
 
 ## Stack
 - .NET 10 Web API, Dapper with raw SQL on PostgreSQL 16, Liquibase SQL changesets in `migrations/sql/`.
@@ -21,15 +21,15 @@ on a small Linux PC.
 
 ## Conventions
 - Keep it simple. Before writing a plan, code or a fix, ask: can this be made simpler? Fewer
-  types, layers, options, checks and steps. Handle what one owner on one machine actually meets.
+  types, layers, options, checks and steps. Handle what a few users on one machine actually meet.
   Leave out cases that need an unusual setup or concurrent requests, and say in one line what was
   left out. A small known gap is better than code that guards against it.
 - Make changes in this checkout (and the siblings' own checkouts), on the issue's branch. Don't
   create git worktrees: no `git worktree add`, no `EnterWorktree`, no agents with
   `isolation: "worktree"`.
 - A write that touches several rows or tables is one SQL statement (data-modifying CTE).
-- Race conditions are low risk: one owner, and at most about 1 request per second creates invoices
-  for the same customer. So no explicit transactions or row locks (`FOR UPDATE`): a single statement
+- Race conditions are almost impossible: each user works only on their own sellers, customers and
+  items, and at most about 1 request per second creates invoices for the same customer. So no explicit transactions or row locks (`FOR UPDATE`): a single statement
   is enough. Accepted on purpose: a series update at the same time as an invoice create in that
   series (any of its customers) can set `next_number` to a number just taken. The unique index on
   `(series_id, invoice_number)` then fails the next create instead of saving a duplicate number.
@@ -37,11 +37,15 @@ on a small Linux PC.
 - Invoices store their user, seller and customer ids and show the current data. They keep their
   own number and dates. Invoice items are rows in `invoice_items`: an invoice item names its item
   and the item version it was saved with, keeps its quantity and comments, and shows that version's
-  name and price. The total is computed from the invoice items. Editing an item must not change an
-  existing invoice or its PDF: a name or price edit adds a row to `item_versions`, whose rows are
-  never updated, and `PUT /invoices` never moves an invoice item to another version by itself. An
-  item that an invoice uses can't be deleted (400). The series name isn't copied, so a series with
-  invoices can't be renamed.
+  name and price, or the invoice customer's own price at that version (`item_customer_prices`). The
+  total is computed from the invoice items. An item belongs to a seller; `items.version` is its
+  current version. Editing an item must not change an existing invoice or its PDF: a name or price
+  edit adds a row to `item_versions`, whose rows are never updated, and carries no customer prices.
+  A customer's own price is set once at the current version, never changed, and set or deleted only
+  while no invoice of that customer uses that version. `PUT /invoices` never moves an invoice item
+  to another version by itself. A customer never sees another customer's price. An item that an
+  invoice uses can't be deleted (400). The series name isn't copied, so a series with invoices can't
+  be renamed.
 - Mirror the Item feature when adding a layer. Map every property by hand. Two exceptions:
   `ItemModel.ToEntity` leaves `Version` out, since the repository numbers item versions; and
   `ToInvoiceItemEntity` leaves `InvoiceId` and `LineNo` out, since `InvoiceRepository` takes them
@@ -85,11 +89,14 @@ Moq pinned below 4.20.0, `xunit.v3.mtp-off`, strict PDFs.
 
 ## More
 - Plans: `docs/plans/BIL-<n>-<slug>.md` (Jira project BIL), in the repo the work is in. Only plans
-  that change several repos, or Biller itself, live here. The `_write-plan` skill writes and checks them.
+  that change several repos, or Biller itself, live here. The `_write-plan` skill writes and checks them,
+  only when the user asks; answers and changed decisions in between go into the plan file directly.
 - Skills set their model and effort in their frontmatter: Sonnet at high effort by default,
   `_write-plan` on Opus (xhigh, in its own context), `_pr-review` on Opus (high). A new skill gets
   `model:` and `effort:` lines too.
 - Review rules: `REVIEW.md`. Past bugs to test reviews against: `docs/review-evals.md`.
+- `docs/api-restrictions.md` lists what each endpoint refuses because of saved data or Biller's own
+  rules (not input checks). A change that adds, removes or changes such a restriction updates it.
 - Before opening a PR, use the `_pre-pr` skill. The build and tests must pass: don't open a PR, or
   push code to one, with a build error or a failing test. A failure this change didn't cause is fixed
   on master first. CI also runs a Release build and the integration tests.
