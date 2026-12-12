@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [ master ]
 
-# No job pushes, comments or publishes, so the token only reads.
+# Only the tag job writes (it tags a master that passed); every other job only reads.
 permissions:
   contents: read
 
@@ -151,3 +151,21 @@ jobs:
       - name: Stop and clean up services
         if: always()
         run: docker compose -f docker-compose.yml -f docker-compose.ci.yml down -v
+
+  tag:
+    name: Tag the version
+    # A push runs this workflow for master only. Only a master that passed both test jobs gets a
+    # version (make run VERSION=, make update); a pull request gets none.
+    if: github.event_name == 'push'
+    needs: [ unit-tests, integration-tests ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(date -u +%Y.%m.%d)-${GITHUB_SHA::7}"   # e.g. 2026.12.07-e2cd600
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$VERSION" -f sha="$GITHUB_SHA"
+          echo "Version $VERSION" >> "$GITHUB_STEP_SUMMARY"

@@ -41,17 +41,39 @@ docker compose up -d --build    # or: make run
 | `billio-liquibase` | Pritaiko migracijas ir sustoja | |
 | `billio-pgadmin4` | pgAdmin | http://localhost:8888 |
 
-`make update` skirta kompiuteriui, kuriame sistema įdiegta ir kuriame aktyvi `master` šaka: ji
-padaro atsarginę kopiją, tada atstato aktyvią šaką į `origin/master` (sekamų failų pakeitimai ir
-vietiniai įrašai (commit) prarandami, kaip ir failas, kurio git neseka, jei jo kelią seka
-`origin/master` arba vietinė `master`), persijungia į `master` ir iš naujo paleidžia konteinerius.
-Kiti failai, kurių git neseka, lieka. Toks failas projekte aplanke `src/` įtraukiamas į API (pvz.,
-`.cs` failas sukompiliuojamas), nebent `.dockerignore` jį praleidžia (`bin/`, `obj/` ir kt.).
+`make update` skirta kompiuteriui, kuriame sistema įdiegta: ji padaro atsarginę kopiją, tada
+įdiegia naujausią `master` versiją (žr. toliau).
+
+### Versijos
+
+Kiekviena `master` būsena, su kuria CI praeina, gauna git žymą (tag) – savo versiją:
+`YYYY.MM.DD-<trumpas sha>`, pvz., `2026.12.07-e2cd600` (sąrašas: `git tag` arba GitHub). Po sujungimo
+(merge) palaukite, kol baigsis master CI paleidimas (jo darbas „Tag the version“): iki tol
+`make update` įdiegia ankstesnę versiją.
+
+```sh
+make run VERSION=<version>         # check out that version, build and start it
+make update                        # backup, then make run VERSION=<newest version on master>
+make rollback VERSION=<older one>  # backup, roll the database back, then make run VERSION=<older one>
+```
+
+`make run VERSION=<versija>` atsisiunčia žymas, persijungia į tą versiją (sekamų failų pakeitimai
+prarandami, kaip ir failas, kurio git neseka, jei jo kelią ta versija seka), ją sukompiliuoja ir
+paleidžia, o į `deployed.log` įrašo eilutę `<UTC laikas> <versija>`. Darbinė kopija lieka toje
+žymoje. Kiti failai, kurių git neseka, lieka. Toks failas projekte aplanke `src/` įtraukiamas į API
+(pvz., `.cs` failas sukompiliuojamas), nebent `.dockerignore` jį praleidžia (`bin/`, `obj/` ir kt.).
 Pakeitimų rinkinio (changeset) failas, kurio git neseka, aplanke `migrations/sql/` (`.sql`,
-`.yaml`, `.yml`, `.xml` ar `.json`) paleidžiamas duomenų bazėje, todėl jo ten nepalikite.
-Žinoma problema: ji atstato prieš atsisiųsdama (fetch), todėl įdiegia tą `master` šaką, kuri buvo
-atsisiųsta praėjusį kartą, ir tik antras paleidimas gauna naujausią. Kitoje šakoje pirmas
-paleidimas atstato tą šaką ir įdiegia vietinę `master` tokią, kokia ji yra.
+`.yaml`, `.yml`, `.xml` ar `.json`) paleidžiamas duomenų bazėje, todėl jo ten nepalikite. Make
+perskaito makefile prieš persijungdama į versiją, todėl makefile pakeitimas įsigalioja nuo
+diegimo, einančio po to, kuris jį atneša.
+
+Norėdami grįžti į senesnę versiją, paleiskite `make rollback VERSION=<senesnė>` iš veikiančios
+versijos. Ji padaro atsarginę kopiją, atšaukia pakeitimų rinkinius, pridėtus po senesnės versijos
+(`liquibase rollback-count` su veikiančios versijos migracijomis, kuriose yra jų atšaukimai), tada
+paleidžia senesnę versiją. Jei schema ta pati, nieko neatšaukia. Duomenys lieka, išskyrus tai, ką
+laikė atšauktas rinkinys (042 atšaukimas ištrina pirkėjų kainas). Jei atšaukti nepavyksta,
+`make restore` atkurkite jos padarytą atsarginę kopiją. Į senesnę schemą negrįžkite paprastu
+`make run VERSION=`: naujesni rinkiniai liktų po senuoju API.
 
 ### Vietinis BillerContracts
 
@@ -87,7 +109,8 @@ bash .claude/skills/_test-stack/scripts/test-stack.sh down
 CI (`.github/workflows/CI.yaml`) sukompiliuoja projektą, tada lygiagrečiai paleidžia du darbus:
 modulinius testus, kurie nutrūksta, jei padengimas nukrenta žemiau nustatytų minimumų, ir
 integracinius testus iš BillioIntegrationTest šakos, kurios pavadinimas toks pat kaip šios šakos, o jei
-tokios nėra, iš jos master.
+tokios nėra, iš jos master. Master šakoje paleidimas, kuriame abu praeina, dar ir pažymi versiją
+(Versijos).
 
 ## Konfigūracija
 
@@ -141,9 +164,9 @@ jos neturi, todėl atšaukti pakeitimų toliau jų negalima.
 
 ## Atsarginė kopija ir atkūrimas
 
-`make update` pirmiausia padaro atsarginę kopiją ir sustoja, jei tai nepavyksta. Prieš bet kokį kitą
-pakeitimą, kuris liečia duomenis, pavyzdžiui, prieš diegdami migraciją rankomis, patys paleiskite
-`make backup`.
+`make update` ir `make rollback` pirmiausia padaro atsarginę kopiją ir sustoja, jei tai nepavyksta.
+Prieš bet kokį kitą pakeitimą, kuris liečia duomenis, pavyzdžiui, prieš diegdami migraciją rankomis,
+patys paleiskite `make backup`.
 
 ```sh
 make backup     # saves backup/billio-YYYYMMDD-HHMMSS.dump (UTC), keeps the newest 14
