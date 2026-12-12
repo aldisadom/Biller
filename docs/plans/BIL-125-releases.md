@@ -157,12 +157,14 @@ endif
 # Deploys the newest version (tag) on master
 update: backup
 	git fetch --tags origin
-	$(MAKE) run VERSION=$$(git describe --tags --abbrev=0 origin/master)
+	v=$$(git describe --tags --abbrev=0 origin/master) && $(MAKE) run VERSION=$$v
 
 # make rollback VERSION=<older tag>: takes a backup, rolls back the changesets added since that
 # version with this checkout's migrations (they hold their rollbacks), then runs it.
-rollback: backup
+rollback:
 	git fetch --tags origin
+	git rev-parse --verify -q "$(VERSION)^{commit}" >/dev/null || { echo "No version '$(VERSION)'"; exit 1; }
+	$(MAKE) backup
 	docker compose run --rm liquibase rollback-count \
 	  $$(git diff --name-only --diff-filter=A $(VERSION) HEAD -- migrations/sql | wc -l)
 	$(MAKE) run VERSION=$(VERSION)
@@ -256,14 +258,22 @@ the merge commit.
   until the old version starts.
 - A change to the `run` recipe takes effect one deploy late (decision 2).
 - One command that deploys both repos, or a check that the API and front-end versions fit together.
-- `make update` before the first tag: `git describe` prints "No names found", `make run` gets an
-  empty `VERSION` and rebuilds the checkout as it is (checked with a scratch makefile).
+- `make update` before the first tag stops with git's "No names found" (review round 1: it used to
+  rebuild the checkout as it was). `make rollback` checks the version with `git rev-parse` before
+  it takes the backup, so a missing or misspelled `VERSION` stops it.
 - Pre-existing: `backup/` isn't in `.dockerignore`, and both READMEs' "Configuration" sections still
   name `LocalDocker` (wrong since BIL-111).
 
 ## Order of work
 
-1. This plan, on Biller's branch `BIL-125-releases`.
-2. Biller steps 1–3 and BillerFrontEnd step 4, on branches `BIL-125-releases`; step 5 before each PR.
+1. [x] This plan, on Biller's branch `BIL-125-releases`.
+2. [x] Biller steps 1–3 and BillerFrontEnd step 4, on branches `BIL-125-releases`. Also done: the
+   `_add-db-migration` skill's rollback test line drops its connection arguments, which the
+   `liquibase` service now has in its environment.
+   Step 5 so far (2026-12-12): both workflows parse with the `tag` job after the tests; `make -n`
+   prints the expected commands in both repos; `docker compose config` shows the four variables and
+   `command: update`; on the test stack, `rollback-count 0` left `databasechangelog` at 42,
+   `rollback-count 1` (the `git diff` count from 44b1bb8) at 41, `update` back at 42. Left for the
+   PR: CI's integration tests on the new `liquibase` service, and the `tag` job skipped on the PR's run.
    The PRs don't depend on each other.
-3. After both merges and their tag jobs: step 6.
+3. [ ] After both merges and their tag jobs: step 6.

@@ -38,15 +38,37 @@ docker compose up -d --build    # or: make run
 | `billio-liquibase` | Applies the migrations, then stops | |
 | `billio-pgadmin4` | pgAdmin | http://localhost:8888 |
 
-`make update` is for the PC the app is deployed on, with `master` checked out: it takes a backup,
-then resets the checked-out branch to `origin/master` (changes to tracked files and local commits
-are lost, and so is an untracked file at a path `origin/master` or the local `master` tracks),
-switches to `master` and starts the containers again. Other untracked files stay. One in a project
-under `src/` is built into the API (an untracked `.cs` file is compiled in), unless `.dockerignore`
-leaves it out (`bin/`, `obj/` and others). An untracked changeset file in `migrations/sql/`
-(`.sql`, `.yaml`, `.yml`, `.xml` or `.json`) is run against the database, so don't leave one there. Known problem: it resets before it
-fetches, so it deploys the master that was fetched the time before, and only a second run gets the
-newest one. On another branch, the first run resets that branch and deploys the local `master` as it is.
+`make update` is for the PC the app is deployed on: it takes a backup, then deploys the newest
+version on `master` (below).
+
+### Versions
+
+Each master that passes CI gets a git tag, its version: `YYYY.MM.DD-<short sha>`, e.g.
+`2026.12.07-e2cd600` (list them with `git tag` or on GitHub). After a merge, wait for master's CI
+run (its "Tag the version" job): until then `make update` deploys the version before.
+
+```sh
+make run VERSION=<version>         # check out that version, build and start it
+make update                        # backup, then make run VERSION=<newest version on master>
+make rollback VERSION=<older one>  # backup, roll the database back, then make run VERSION=<older one>
+```
+
+`make run VERSION=<version>` fetches the tags, checks the version out (changes to tracked files are
+lost, and so is an untracked file at a path the version tracks), builds and starts it, and adds a
+line `<UTC time> <version>` to `deployed.log`. The checkout stays on that tag. Other untracked files
+stay. One in a project under `src/` is built into the API (an untracked `.cs` file is compiled in),
+unless `.dockerignore` leaves it out (`bin/`, `obj/` and others). An untracked changeset file in
+`migrations/sql/` (`.sql`, `.yaml`, `.yml`, `.xml` or `.json`) is run against the database, so don't
+leave one there. Make reads the makefile before it checks out the version, so a change to the
+makefile takes effect from the deploy after the one that brings it.
+
+To go back to an older version, run `make rollback VERSION=<older one>` from the version that is
+running. It takes a backup, rolls back the changesets added since the older version
+(`liquibase rollback-count`, with the running version's migrations, which hold their rollbacks),
+then runs the older version. With the same schema it rolls back nothing. Data stays, except what a
+rolled-back changeset held (042's rollback drops the customers' own prices). If a rollback fails,
+`make restore` the backup it took. Don't go back to an older schema with plain `make run VERSION=`:
+the newer changesets would stay under the old API.
 
 ### Local BillerContracts
 
@@ -80,7 +102,8 @@ bash .claude/skills/_test-stack/scripts/test-stack.sh down
 
 CI (`.github/workflows/CI.yaml`) builds, then runs two jobs side by side: the unit tests, which fail
 when coverage drops below its minimums, and the integration tests from the BillioIntegrationTest
-branch with the same name as this branch, or from its master.
+branch with the same name as this branch, or from its master. On master, a run that passes both
+also tags the version (Versions).
 
 ## Configuration
 
@@ -133,8 +156,8 @@ Four old ones (023, 024, 026 and 027) have none, so a rollback can't go back pas
 
 ## Backup and restore
 
-`make update` takes a backup first and stops if it fails. Run `make backup` yourself before any
-other change that touches data, such as deploying a migration by hand.
+`make update` and `make rollback` take a backup first and stop if it fails. Run `make backup`
+yourself before any other change that touches data, such as deploying a migration by hand.
 
 ```sh
 make backup     # saves backup/billio-YYYYMMDD-HHMMSS.dump (UTC), keeps the newest 14

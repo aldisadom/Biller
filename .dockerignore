@@ -9,6 +9,8 @@
 **/.toolstarget
 **/.vs
 **/.vscode
+# Written by make run VERSION=, not part of the build
+deployed.log
 **/*.*proj.user
 **/*.dbmdl
 **/*.jfm
