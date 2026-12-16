@@ -197,6 +197,24 @@ F1 to F7 fixed. One review covered all four repos, since the section is the same
   The finding as reported: "Comments say why" invites comments, but
   BillerFrontEnd/CLAUDE.md:41-42 says to ask the owner before adding any comment on a page.
 
+## Review round 2 (2026-12-16)
+
+Scope, tests and integration (291/291, 3 runs) passed in all four. Two findings, both rule text:
+
+- **F8 `../BillerFrontEnd/CLAUDE.md:88`, catches. Fixed (2026-12-16).** "Add no other `catch`
+  that only logs, rethrows or returns a default" banned this branch's own stale-load catch in
+  `Customers_add.razor`. Decided (owner): the catch sentence also allows "one that logs the error
+  of a call a newer call replaced and drops it (`Customers_add.razor`)". No code change.
+- **F9 `CLAUDE.md:92`, expected values in tests. Fixed (2026-12-16).** "Types, not strings: the
+  existing enums and constants and `nameof`" had no exception for a test's expected values; a
+  validator test would assert `DocumentTextRule.Message` instead of its literal
+  (`CustomerAddValidatorTest.cs:108`), so a broken message still passes. Decided (owner): the
+  bullet adds "In tests an expected message or number is a literal from the spec, not the constant
+  the code uses (`_write-tests`), so a wrong constant fails the test." Enums and `nameof` stay in
+  tests (a wrong one fails to compile or fails the request). Rejected: limiting the bullet to
+  production code (tests lose `nameof`), and leaving it to `_write-tests` (the review and
+  BillioIntegrationTest don't read it). No code change.
+
 ### What keeps coming back
 
 Every finding is a rule that is good advice in general but, read as absolute, collides with a

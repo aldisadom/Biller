@@ -89,6 +89,8 @@ Write code that a simplification pass would leave as it is. Clear beats short.
   where the type is generic (`QueryPage<T>` returns `Items`); a lambda parameter may be one or two
   letters (`i`, `ii`). Rename existing names only in code the task changes.
 - Types, not strings: the existing enums and constants and `nameof`, not raw strings or magic numbers.
+  In tests an expected message or number is a literal from the spec, not the constant the code uses
+  (`_write-tests`), so a wrong constant fails the test.
 - One job per method and class, in the place this file says it goes.
 - Fetch what a request needs in one call: filter, page and join where the data is (SQL, the API).
   No call per row, no loading a list to find one row. Don't add checks the operation already makes
@@ -99,7 +101,8 @@ Write code that a simplification pass would leave as it is. Clear beats short.
   status code and message; in a background job its loop, which logs it and carries on; in the front
   end the error boundary, which logs it and shows a message. Add no other `catch` that only logs,
   rethrows or returns a default. A `catch` that turns an exception into a check's answer is fine
-  (`EmailValidator` returns false, so the request gets 400).
+  (`EmailValidator` returns false, so the request gets 400), and so is one that logs the error of a
+  call a newer call replaced and drops it (`Customers_add.razor`).
 - In scripts and makefiles every failure is either fatal or handled where it happens. A command
   whose result later steps need stops the run (`&&`, `|| exit 1`). A command allowed to fail says
   so: it is a condition (`if`, `&&`, `||`), or it has `|| <fallback>` that warns when the run goes
