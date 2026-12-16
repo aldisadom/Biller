@@ -16,10 +16,10 @@ public class DocumentTextFormatTest
     public void Describe_GivenMissingCharacters_ReturnsExpected(string[] missingCharacters, string expected)
     {
         //Act
-        string result = DocumentTextFormat.Describe(missingCharacters);
+        string description = DocumentTextFormat.Describe(missingCharacters);
 
         //Assert
-        result.Should().Be(expected);
+        description.Should().Be(expected);
     }
 
     // Built at run time: an attribute argument can't hold half of a surrogate pair
@@ -30,9 +30,9 @@ public class DocumentTextFormatTest
         string half = ((char)0xD83D).ToString();
 
         //Act
-        string result = DocumentTextFormat.Describe([half]);
+        string description = DocumentTextFormat.Describe([half]);
 
         //Assert
-        result.Should().Be("U+D83D");
+        description.Should().Be("U+D83D");
     }
 }

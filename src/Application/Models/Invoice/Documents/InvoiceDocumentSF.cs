@@ -109,17 +109,17 @@ public class InvoiceDocumentSF : IDocument
             });
 
             // step 3
-            foreach (InvoiceItemModel item in Model.Items)
+            foreach (InvoiceItemModel invoiceItem in Model.Items)
             {
-                table.Cell().Element(CellStyle).Text((Model.Items.IndexOf(item) + 1).ToString());
-                if (item.Comments is null || item.Comments == string.Empty)
-                    table.Cell().Element(CellStyle).Text(item.Name);
+                table.Cell().Element(CellStyle).Text((Model.Items.IndexOf(invoiceItem) + 1).ToString());
+                if (invoiceItem.Comments is null || invoiceItem.Comments == string.Empty)
+                    table.Cell().Element(CellStyle).Text(invoiceItem.Name);
                 else
-                    table.Cell().Element(CellStyle).Text($"{item.Name} ({item.Comments})");
+                    table.Cell().Element(CellStyle).Text($"{invoiceItem.Name} ({invoiceItem.Comments})");
 
-                table.Cell().Element(CellStyle).AlignRight().Text($"{item.Price}");
-                table.Cell().Element(CellStyle).AlignRight().Text($"{item.Quantity}");
-                table.Cell().Element(CellStyle).AlignRight().Text($"{item.CalculateTotal():0.##}");
+                table.Cell().Element(CellStyle).AlignRight().Text($"{invoiceItem.Price}");
+                table.Cell().Element(CellStyle).AlignRight().Text($"{invoiceItem.Quantity}");
+                table.Cell().Element(CellStyle).AlignRight().Text($"{invoiceItem.CalculateTotal():0.##}");
 
                 static IContainer CellStyle(IContainer container)
                 {

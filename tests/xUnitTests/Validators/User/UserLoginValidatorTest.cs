@@ -21,10 +21,10 @@ public class UserLoginValidatorTest
         var request = ValidRequest();
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 
     public static IEnumerable<TheoryDataRow<Action<UserLoginRequest>, string>> GetEmptyRequiredFieldTestData()
@@ -42,10 +42,10 @@ public class UserLoginValidatorTest
         clearField(request);
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == propertyName);
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName);
     }
 }

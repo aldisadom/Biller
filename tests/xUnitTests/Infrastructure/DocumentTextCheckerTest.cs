@@ -16,10 +16,10 @@ public class DocumentTextCheckerTest
     public void MissingCharacters_GivenDrawableText_ReturnsEmpty(string? text)
     {
         //Act
-        IReadOnlyList<string> result = _checker.MissingCharacters(text);
+        IReadOnlyList<string> missingCharacters = _checker.MissingCharacters(text);
 
         //Assert
-        result.Should().BeEmpty();
+        missingCharacters.Should().BeEmpty();
     }
 
     [Theory]
@@ -30,10 +30,10 @@ public class DocumentTextCheckerTest
     public void MissingCharacters_GivenTextTheFontCannotDraw_ReturnsTheCharacters(string text, string[] expected)
     {
         //Act
-        IReadOnlyList<string> result = _checker.MissingCharacters(text);
+        IReadOnlyList<string> missingCharacters = _checker.MissingCharacters(text);
 
         //Assert
-        result.Should().Equal(expected);
+        missingCharacters.Should().Equal(expected);
     }
 
     // Code points, not strings: the test runner drops the result of a test whose failure message
@@ -49,10 +49,10 @@ public class DocumentTextCheckerTest
         string text = "Winter" + (char)codePoint + "fell";
 
         //Act
-        IReadOnlyList<string> result = checker.MissingCharacters(text);
+        IReadOnlyList<string> missingCharacters = checker.MissingCharacters(text);
 
         //Assert
-        result.Select(character => (int)character[0]).Should().Equal(codePoint);
+        missingCharacters.Select(character => (int)character[0]).Should().Equal(codePoint);
     }
 
     // Built at run time: an attribute argument can't hold half of a surrogate pair
@@ -65,9 +65,9 @@ public class DocumentTextCheckerTest
         string half = ((char)0xD83D).ToString();
 
         //Act
-        IReadOnlyList<string> result = _checker.MissingCharacters(before + half + after);
+        IReadOnlyList<string> missingCharacters = _checker.MissingCharacters(before + half + after);
 
         //Assert
-        result.Should().Equal(half);
+        missingCharacters.Should().Equal(half);
     }
 }

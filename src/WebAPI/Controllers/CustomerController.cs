@@ -59,9 +59,9 @@ public class CustomerController : ControllerBase
     {
         CustomerModel customer = await _customerService.Get(id);
 
-        CustomerResponse result = customer.ToResponse();
+        CustomerResponse customerResponse = customer.ToResponse();
 
-        return Ok(result);
+        return Ok(customerResponse);
     }
 
     /// <summary>
@@ -79,12 +79,12 @@ public class CustomerController : ControllerBase
 
         var (customers, totalCount, page) = await _customerService.Get(query);
 
-        CustomerListResponse result = new CustomerListResponse
+        CustomerListResponse customerListResponse = new CustomerListResponse
         {
             Customers = customers.Select(c => c.ToResponse()).ToList()
         }.WithPaging(query, totalCount, page);
 
-        return Ok(result);
+        return Ok(customerListResponse);
     }
 
     /// <summary>
@@ -100,11 +100,11 @@ public class CustomerController : ControllerBase
         _validatorAdd.CheckValidation(customer);
         CustomerModel customerModel = customer.ToModel();
 
-        AddResponse result = new()
+        AddResponse addResponse = new()
         {
             Id = await _customerService.Add(customerModel),
         };
-        return CreatedAtAction(nameof(Add), result);
+        return CreatedAtAction(nameof(Add), addResponse);
     }
 
     /// <summary>

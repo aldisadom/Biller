@@ -36,10 +36,10 @@ public class SeriesServiceTest
                         .ReturnsAsync(series);
 
         //Act
-        SeriesModel result = await _seriesService.Get(series.Id);
+        SeriesModel seriesModel = await _seriesService.Get(series.Id);
 
         //Assert
-        result.Should().BeEquivalentTo(new SeriesModel { Id = series.Id, Name = "WF" });
+        seriesModel.Should().BeEquivalentTo(new SeriesModel { Id = series.Id, Name = "WF" });
 
         _seriesRepositoryMock.Verify(m => m.Get(series.Id), Times.Once());
     }
@@ -101,10 +101,10 @@ public class SeriesServiceTest
                         .ReturnsAsync(series);
 
         //Act
-        SeriesModel result = await _seriesService.GetForSeller(series.Id, series.SellerId);
+        SeriesModel seriesModel = await _seriesService.GetForSeller(series.Id, series.SellerId);
 
         //Assert
-        result.Should().BeEquivalentTo(new SeriesModel { Id = series.Id, SellerId = series.SellerId, Name = "WF" });
+        seriesModel.Should().BeEquivalentTo(new SeriesModel { Id = series.Id, SellerId = series.SellerId, Name = "WF" });
 
         _seriesRepositoryMock.Verify(m => m.Get(series.Id), Times.Once());
     }
@@ -152,10 +152,10 @@ public class SeriesServiceTest
                         .ReturnsAsync(id);
 
         //Act
-        Guid result = await _seriesService.Add(series);
+        Guid addedSeriesId = await _seriesService.Add(series);
 
         //Assert
-        result.Should().Be(id);
+        addedSeriesId.Should().Be(id);
 
         _sellerServiceMock.Verify(m => m.Get(series.SellerId), Times.Once());
         _seriesRepositoryMock.Verify(m => m.GetByName(series.SellerId, "WF"), Times.Once());

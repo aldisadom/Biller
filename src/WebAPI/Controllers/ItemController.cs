@@ -64,9 +64,9 @@ public class ItemController : ControllerBase
     {
         ItemModel item = await _itemService.Get(id, version);
 
-        ItemResponse result = item.ToResponse();
+        ItemResponse itemResponse = item.ToResponse();
 
-        return Ok(result);
+        return Ok(itemResponse);
     }
 
     /// <summary>
@@ -84,13 +84,13 @@ public class ItemController : ControllerBase
     {
         IEnumerable<ItemVersionModel> versions = await _itemService.GetVersions(id, customerId);
 
-        ItemVersionListResponse result = new()
+        ItemVersionListResponse itemVersionListResponse = new()
         {
             ItemId = id,
             Versions = versions.Select(v => v.ToResponse()).ToList()
         };
 
-        return Ok(result);
+        return Ok(itemVersionListResponse);
     }
 
     /// <summary>
@@ -109,12 +109,12 @@ public class ItemController : ControllerBase
 
         var (items, totalCount, page) = await _itemService.Get(query);
 
-        ItemListResponse result = new ItemListResponse
+        ItemListResponse itemListResponse = new ItemListResponse
         {
             Items = items.Select(i => i.ToResponse()).ToList()
         }.WithPaging(query, totalCount, page);
 
-        return Ok(result);
+        return Ok(itemListResponse);
     }
 
     /// <summary>
@@ -130,11 +130,11 @@ public class ItemController : ControllerBase
         _validatorAdd.CheckValidation(item);
         ItemModel itemModel = item.ToModel();
 
-        AddResponse result = new()
+        AddResponse addResponse = new()
         {
             Id = await _itemService.Add(itemModel),
         };
-        return CreatedAtAction(nameof(Add), result);
+        return CreatedAtAction(nameof(Add), addResponse);
     }
 
     /// <summary>

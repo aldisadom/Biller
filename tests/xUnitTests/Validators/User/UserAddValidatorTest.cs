@@ -23,10 +23,10 @@ public class UserAddValidatorTest
         var request = ValidRequest();
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 
     public static IEnumerable<TheoryDataRow<Action<UserAddRequest>, string>> GetEmptyRequiredFieldTestData()
@@ -44,11 +44,11 @@ public class UserAddValidatorTest
         clearField(request);
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == propertyName);
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName);
     }
 
     [Theory]
@@ -63,11 +63,11 @@ public class UserAddValidatorTest
         request.Email = email;
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(request.Email));
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.Email));
     }
 
     [Theory]
@@ -81,11 +81,11 @@ public class UserAddValidatorTest
         request.Password = password;
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(request.Password));
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.Password));
     }
 
     [Theory]
@@ -99,10 +99,10 @@ public class UserAddValidatorTest
         request.Password = password;
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 
     public static IEnumerable<TheoryDataRow<Action<UserAddRequest>, string, string>> GetPdfTextFieldTestData()
@@ -121,11 +121,11 @@ public class UserAddValidatorTest
         setField(request);
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == propertyName &&
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName &&
             e.ErrorMessage == $"Please use only characters the invoice PDF can show in {displayName}. Can't show: 🐉 (U+1F409)");
     }
 
@@ -137,10 +137,10 @@ public class UserAddValidatorTest
         request.Email = "drogon🐉@example.com";
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.Errors.Should().ContainSingle().Which.ErrorMessage.Should()
+        validationResult.Errors.Should().ContainSingle().Which.ErrorMessage.Should()
             .Be("Please use only characters the invoice PDF can show in Email. Can't show: 🐉 (U+1F409)");
     }
 
@@ -152,9 +152,9 @@ public class UserAddValidatorTest
         request.Name = "Ąžuolų šėtra €5";
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 }

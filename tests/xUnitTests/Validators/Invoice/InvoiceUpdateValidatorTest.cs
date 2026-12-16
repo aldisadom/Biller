@@ -28,10 +28,10 @@ public class InvoiceUpdateValidatorTest
         var request = ValidRequest();
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 
     public static IEnumerable<TheoryDataRow<Action<InvoiceUpdateRequest>, string, string>> GetEmptyRequiredFieldTestData()
@@ -51,11 +51,11 @@ public class InvoiceUpdateValidatorTest
         clearField(request);
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == propertyName && e.ErrorMessage == message);
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName && e.ErrorMessage == message);
     }
 
     [Fact]
@@ -66,11 +66,11 @@ public class InvoiceUpdateValidatorTest
         request.Items[0].Version = null;
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == $"{nameof(request.Items)}[0]"
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == $"{nameof(request.Items)}[0]"
             && e.ErrorMessage == $"Please specify item version for {request.Items[0].Id}");
     }
 
@@ -83,11 +83,11 @@ public class InvoiceUpdateValidatorTest
         request.DueDate = new DateOnly(2024, 1, 1);
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(request.DueDate));
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.DueDate));
     }
 
     public static IEnumerable<TheoryDataRow<InvoiceItemRequest, string, string>> GetInvalidItemTestData()
@@ -102,18 +102,18 @@ public class InvoiceUpdateValidatorTest
 
     [Theory]
     [MemberData(nameof(GetInvalidItemTestData))]
-    public void Validate_GivenInvalidItem_IsInvalid(InvoiceItemRequest item, string propertyName, string message)
+    public void Validate_GivenInvalidItem_IsInvalid(InvoiceItemRequest invoiceItem, string propertyName, string message)
     {
         //Arrange
         var request = ValidRequest();
-        request.Items = [item];
+        request.Items = [invoiceItem];
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == propertyName && e.ErrorMessage == message);
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName && e.ErrorMessage == message);
     }
 
     [Fact]
@@ -125,10 +125,10 @@ public class InvoiceUpdateValidatorTest
         request.Items[0].Quantity = 0;
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.Errors.Select(e => e.PropertyName).Should().BeEquivalentTo([nameof(request.SellerId), "Items[0].Quantity"]);
+        validationResult.Errors.Select(e => e.PropertyName).Should().BeEquivalentTo([nameof(request.SellerId), "Items[0].Quantity"]);
     }
 
     public static IEnumerable<TheoryDataRow<Action<InvoiceUpdateRequest>, string, string>> GetPdfTextFieldTestData()
@@ -145,11 +145,11 @@ public class InvoiceUpdateValidatorTest
         setField(request);
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == propertyName &&
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName &&
             e.ErrorMessage == $"Please use only characters the invoice PDF can show in {displayName}. Can't show: 🐉 (U+1F409)");
     }
 
@@ -161,10 +161,10 @@ public class InvoiceUpdateValidatorTest
         request.Comments = "Ąžuolų šėtra €5";
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 
     [Fact]
@@ -175,11 +175,11 @@ public class InvoiceUpdateValidatorTest
         request.Items = [new InvoiceItemRequest { Id = Guid.NewGuid(), Quantity = 2, Version = 1, Comments = "Dragon 🐉" }];
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == "Items[0].Comments" &&
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == "Items[0].Comments" &&
             e.ErrorMessage == "Please use only characters the invoice PDF can show in Comments. Can't show: 🐉 (U+1F409)");
     }
 }

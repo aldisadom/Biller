@@ -15,10 +15,10 @@ public class InvoiceItemValidatorTest
         var request = new InvoiceItemRequest { Id = Guid.NewGuid(), Quantity = 2 };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 
     [Fact]
@@ -28,11 +28,11 @@ public class InvoiceItemValidatorTest
         var request = new InvoiceItemRequest { Id = Guid.Empty, Quantity = 1 };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(request.Id));
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.Id));
     }
 
     [Theory]
@@ -45,11 +45,11 @@ public class InvoiceItemValidatorTest
         var request = new InvoiceItemRequest { Id = Guid.NewGuid(), Quantity = quantity };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(request.Quantity));
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.Quantity));
     }
 
     [Theory]
@@ -62,10 +62,10 @@ public class InvoiceItemValidatorTest
         var request = new InvoiceItemRequest { Id = Guid.NewGuid(), Quantity = quantity };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 
     [Theory]
@@ -77,11 +77,11 @@ public class InvoiceItemValidatorTest
         var request = new InvoiceItemRequest { Id = Guid.NewGuid(), Quantity = 1, Version = version };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(request.Version)
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.Version)
             && e.ErrorMessage == $"Please specify item version >= 1 for {request.Id}");
     }
 
@@ -94,10 +94,10 @@ public class InvoiceItemValidatorTest
         var request = new InvoiceItemRequest { Id = Guid.NewGuid(), Quantity = 1, Version = version };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 
     [Fact]
@@ -107,11 +107,11 @@ public class InvoiceItemValidatorTest
         var request = new InvoiceItemRequest { Id = Guid.NewGuid(), Quantity = 2, Comments = "Dragon 🐉" };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(request.Comments) &&
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.Comments) &&
             e.ErrorMessage == "Please use only characters the invoice PDF can show in Comments. Can't show: 🐉 (U+1F409)");
     }
 
@@ -122,9 +122,9 @@ public class InvoiceItemValidatorTest
         var request = new InvoiceItemRequest { Id = Guid.NewGuid(), Quantity = 2, Comments = "Ąžuolų šėtra €5" };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 }

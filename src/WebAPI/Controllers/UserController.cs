@@ -64,12 +64,12 @@ public class UserController : ControllerBase
 
         UserModel userModel = user.ToModel();
 
-        UserLoginResponse result = new()
+        UserLoginResponse userLoginResponse = new()
         {
             Token = await _userService.Login(userModel)
         };
 
-        return Ok(result);
+        return Ok(userLoginResponse);
     }
 
     /// <summary>
@@ -85,9 +85,9 @@ public class UserController : ControllerBase
     {
         UserModel user = await _userService.Get(id);
 
-        UserResponse result = user.ToResponse();
+        UserResponse userResponse = user.ToResponse();
 
-        return Ok(result);
+        return Ok(userResponse);
     }
 
     /// <summary>
@@ -105,12 +105,12 @@ public class UserController : ControllerBase
 
         var (users, totalCount, page) = await _userService.Get(query);
 
-        UserListResponse result = new UserListResponse
+        UserListResponse userListResponse = new UserListResponse
         {
             Users = users.Select(u => u.ToResponse()).ToList()
         }.WithPaging(query, totalCount, page);
 
-        return Ok(result);
+        return Ok(userListResponse);
     }
 
     /// <summary>
@@ -127,11 +127,11 @@ public class UserController : ControllerBase
 
         UserModel userModel = user.ToModel();
 
-        AddResponse result = new()
+        AddResponse addResponse = new()
         {
             Id = await _userService.Add(userModel),
         };
-        return CreatedAtAction(nameof(Add), result);
+        return CreatedAtAction(nameof(Add), addResponse);
     }
 
     /// <summary>

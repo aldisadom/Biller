@@ -29,10 +29,10 @@ public class PriceToWordsLTTest
             .Returns($"[MockNumber{euros}]");
 
         //Act
-        string result = _priceToWords.Decode(number);
+        string words = _priceToWords.Decode(number);
 
         //Assert
-        result.Should().Be(expected);
+        words.Should().Be(expected);
         _numberToWordsMock.Verify(x => x.MillionsSplit(euros), Times.Once());
     }
 }

@@ -55,10 +55,10 @@ public class SeriesControllerTest
             .ReturnsAsync(series);
 
         //Act
-        var result = await _seriesController.Get(series.Id);
+        var actionResult = await _seriesController.Get(series.Id);
 
         //Assert
-        result.Should().BeOfType<OkObjectResult>()
+        actionResult.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeEquivalentTo(series.ToResponse());
 
         _seriesServiceMock.Verify(s => s.Get(series.Id), Times.Once());
@@ -82,10 +82,10 @@ public class SeriesControllerTest
             .ReturnsAsync((series, 102, 2));
 
         //Act
-        var result = await _seriesController.Get(query);
+        var actionResult = await _seriesController.Get(query);
 
         //Assert
-        result.Should().BeOfType<OkObjectResult>()
+        actionResult.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeEquivalentTo(new SeriesListResponse
             {
                 Series = series.Select(c => c.ToResponse()).ToList(),
@@ -136,10 +136,10 @@ public class SeriesControllerTest
             .ReturnsAsync(_series1Id);
 
         //Act
-        var result = await _seriesController.Add(request);
+        var actionResult = await _seriesController.Add(request);
 
         //Assert
-        result.Should().BeOfType<CreatedAtActionResult>()
+        actionResult.Should().BeOfType<CreatedAtActionResult>()
             .Which.Value.Should().BeEquivalentTo(new AddResponse { Id = _series1Id });
 
         _validatorAddMock.Verify(v => v.Validate(request), Times.Once());
@@ -163,10 +163,10 @@ public class SeriesControllerTest
             .Returns(Task.CompletedTask);
 
         //Act
-        var result = await _seriesController.Update(request);
+        var actionResult = await _seriesController.Update(request);
 
         //Assert
-        result.Should().BeOfType<NoContentResult>();
+        actionResult.Should().BeOfType<NoContentResult>();
 
         _validatorUpdateMock.Verify(v => v.Validate(request), Times.Once());
         _validatorUpdateMock.VerifyNoOtherCalls();
@@ -184,10 +184,10 @@ public class SeriesControllerTest
             .Returns(Task.CompletedTask);
 
         //Act
-        var result = await _seriesController.Delete(id);
+        var actionResult = await _seriesController.Delete(id);
 
         //Assert
-        result.Should().BeOfType<NoContentResult>();
+        actionResult.Should().BeOfType<NoContentResult>();
 
         _seriesServiceMock.Verify(s => s.Delete(id), Times.Once());
         _seriesServiceMock.VerifyNoOtherCalls();

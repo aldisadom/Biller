@@ -23,9 +23,9 @@ public class PagingTest
     public void PageInBounds_GivenPageAndCount_ReturnsExpected(int page, int pageSize, int totalCount, int expected)
     {
         //Act
-        int result = Paging.PageInBounds(page, pageSize, totalCount);
+        int pageInBounds = Paging.PageInBounds(page, pageSize, totalCount);
 
         //Assert
-        result.Should().Be(expected);
+        pageInBounds.Should().Be(expected);
     }
 }

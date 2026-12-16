@@ -101,7 +101,11 @@ IT_BRANCH=master
 if [[ -n "$BRANCH" && "$BRANCH" != master ]]; then
   for r in "${SIBLINGS[@]}"; do
     [[ "$r" == "$REPO" ]] && continue
-    if [[ -n "$(git ls-remote --heads "https://github.com/aldisadom/$r.git" "$BRANCH" 2>/dev/null)" ]]; then
+    if ! heads="$(git ls-remote --heads "https://github.com/aldisadom/$r.git" "$BRANCH" 2>/dev/null)"; then
+      BLOCKERS+=("couldn't reach GitHub to check whether $r has branch '$BRANCH': run it again online")
+      continue
+    fi
+    if [[ -n "$heads" ]]; then
       OTHERS+=("$r")
       [[ "$r" == BillioIntegrationTest ]] && IT_BRANCH="$BRANCH"
     fi

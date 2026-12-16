@@ -32,10 +32,10 @@ public class ModelStateErrorsTest
         modelState.AddModelError("PageSize", "The value '7' is invalid.");
 
         //Act
-        var result = ModelStateErrors.ToErrorResponse(CreateContext(modelState));
+        var actionResult = ModelStateErrors.ToErrorResponse(CreateContext(modelState));
 
         //Assert
-        result.Should().BeOfType<BadRequestObjectResult>()
+        actionResult.Should().BeOfType<BadRequestObjectResult>()
             .Which.Value.Should().BeEquivalentTo(new ErrorResponse
             {
                 Message = "Validation failure",
@@ -57,10 +57,10 @@ public class ModelStateErrorsTest
         modelState.AddModelError("PageSize", "The value '7' is invalid.");
 
         //Act
-        var result = ModelStateErrors.ToErrorResponse(CreateContext(modelState));
+        var actionResult = ModelStateErrors.ToErrorResponse(CreateContext(modelState));
 
         //Assert
-        result.Should().BeOfType<BadRequestObjectResult>()
+        actionResult.Should().BeOfType<BadRequestObjectResult>()
             .Which.Value.Should().BeEquivalentTo(new ErrorResponse
             {
                 Message = "Validation failure",
@@ -76,10 +76,10 @@ public class ModelStateErrorsTest
         modelState.AddModelError("Body", new InvalidOperationException("Converter failed at Biller.Internal"), new EmptyModelMetadataProvider().GetMetadataForType(typeof(string)));
 
         //Act
-        var result = ModelStateErrors.ToErrorResponse(CreateContext(modelState));
+        var actionResult = ModelStateErrors.ToErrorResponse(CreateContext(modelState));
 
         //Assert
-        result.Should().BeOfType<BadRequestObjectResult>()
+        actionResult.Should().BeOfType<BadRequestObjectResult>()
             .Which.Value.Should().BeEquivalentTo(new ErrorResponse
             {
                 Message = "Validation failure",

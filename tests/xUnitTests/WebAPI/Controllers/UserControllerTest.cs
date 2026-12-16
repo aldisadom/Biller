@@ -60,10 +60,10 @@ public class UserControllerTest
             .ReturnsAsync(token);
 
         //Act
-        var result = await _userController.Login(request);
+        var actionResult = await _userController.Login(request);
 
         //Assert
-        result.Should().BeOfType<OkObjectResult>()
+        actionResult.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeEquivalentTo(new UserLoginResponse { Token = token });
 
         _validatorLoginMock.Verify(v => v.Validate(request), Times.Once());
@@ -85,10 +85,10 @@ public class UserControllerTest
             .ReturnsAsync(user);
 
         //Act
-        var result = await _userController.Get(user.Id);
+        var actionResult = await _userController.Get(user.Id);
 
         //Assert
-        result.Should().BeOfType<OkObjectResult>()
+        actionResult.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeEquivalentTo(user.ToResponse());
 
         _userServiceMock.Verify(s => s.Get(user.Id), Times.Once());
@@ -112,10 +112,10 @@ public class UserControllerTest
             .ReturnsAsync((users, 102, 2));
 
         //Act
-        var result = await _userController.Get(query);
+        var actionResult = await _userController.Get(query);
 
         //Assert
-        result.Should().BeOfType<OkObjectResult>()
+        actionResult.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeEquivalentTo(new UserListResponse
             {
                 Users = users.Select(u => u.ToResponse()).ToList(),
@@ -165,10 +165,10 @@ public class UserControllerTest
             .ReturnsAsync(_user1Id);
 
         //Act
-        var result = await _userController.Add(request);
+        var actionResult = await _userController.Add(request);
 
         //Assert
-        result.Should().BeOfType<CreatedAtActionResult>()
+        actionResult.Should().BeOfType<CreatedAtActionResult>()
             .Which.Value.Should().BeEquivalentTo(new AddResponse { Id = _user1Id });
 
         _validatorAddMock.Verify(v => v.Validate(request), Times.Once());
@@ -192,10 +192,10 @@ public class UserControllerTest
             .Returns(Task.CompletedTask);
 
         //Act
-        var result = await _userController.Update(request);
+        var actionResult = await _userController.Update(request);
 
         //Assert
-        result.Should().BeOfType<NoContentResult>();
+        actionResult.Should().BeOfType<NoContentResult>();
 
         _validatorUpdateMock.Verify(v => v.Validate(request), Times.Once());
         _validatorUpdateMock.VerifyNoOtherCalls();
@@ -213,10 +213,10 @@ public class UserControllerTest
             .Returns(Task.CompletedTask);
 
         //Act
-        var result = await _userController.Delete(id);
+        var actionResult = await _userController.Delete(id);
 
         //Assert
-        result.Should().BeOfType<NoContentResult>();
+        actionResult.Should().BeOfType<NoContentResult>();
 
         _userServiceMock.Verify(s => s.Delete(id), Times.Once());
         _userServiceMock.VerifyNoOtherCalls();

@@ -22,10 +22,10 @@ public class SeriesUpdateValidatorTest
         var request = ValidRequest();
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 
     public static IEnumerable<TheoryDataRow<Action<SeriesUpdateRequest>, string>> GetEmptyRequiredFieldTestData()
@@ -43,11 +43,11 @@ public class SeriesUpdateValidatorTest
         clearField(request);
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == propertyName);
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName);
     }
 
     [Theory]
@@ -61,10 +61,10 @@ public class SeriesUpdateValidatorTest
         request.Name = name;
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().Be(expected);
+        validationResult.IsValid.Should().Be(expected);
     }
 
     [Theory]
@@ -81,10 +81,10 @@ public class SeriesUpdateValidatorTest
         request.NextNumber = nextNumber;
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().Be(expected);
+        validationResult.IsValid.Should().Be(expected);
     }
 
     [Fact]
@@ -95,11 +95,11 @@ public class SeriesUpdateValidatorTest
         request.Name = null!;
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(SeriesUpdateRequest.Name));
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(SeriesUpdateRequest.Name));
     }
 
     public static IEnumerable<TheoryDataRow<Action<SeriesUpdateRequest>, string, string>> GetPdfTextFieldTestData()
@@ -116,11 +116,11 @@ public class SeriesUpdateValidatorTest
         setField(request);
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == propertyName &&
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName &&
             e.ErrorMessage == $"Please use only characters the invoice PDF can show in {displayName}. Can't show: 🐉 (U+1F409)");
     }
 
@@ -132,9 +132,9 @@ public class SeriesUpdateValidatorTest
         request.Name = "ĄŽ-€5";
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 }

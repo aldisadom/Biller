@@ -18,10 +18,10 @@ public class OverdueScheduleTest
     public void Today_GivenUtcInstant_ReturnsUtcDate(DateTimeOffset utcNow, DateOnly expected)
     {
         //Act
-        DateOnly result = OverdueSchedule.Today(utcNow);
+        DateOnly today = OverdueSchedule.Today(utcNow);
 
         //Assert
-        result.Should().Be(expected);
+        today.Should().Be(expected);
     }
 
     [Fact]
@@ -32,10 +32,10 @@ public class OverdueScheduleTest
         var utcNow = new DateTimeOffset(2026, 1, 16, 1, 0, 0, TimeSpan.FromHours(2));
 
         //Act
-        DateOnly result = OverdueSchedule.Today(utcNow);
+        DateOnly today = OverdueSchedule.Today(utcNow);
 
         //Assert
-        result.Should().Be(new DateOnly(2026, 1, 15));
+        today.Should().Be(new DateOnly(2026, 1, 15));
     }
 
     public static IEnumerable<TheoryDataRow<DateOnly, DateTimeOffset>> GetNextRunTestData()
@@ -51,10 +51,10 @@ public class OverdueScheduleTest
     public void NextRun_GivenLastRunDate_Returns0300UtcTheNextDay(DateOnly lastRunDate, DateTimeOffset expected)
     {
         //Act
-        DateTimeOffset result = OverdueSchedule.NextRun(lastRunDate);
+        DateTimeOffset nextRun = OverdueSchedule.NextRun(lastRunDate);
 
         //Assert
-        result.Should().Be(expected);
-        result.Offset.Should().Be(TimeSpan.Zero);
+        nextRun.Should().Be(expected);
+        nextRun.Offset.Should().Be(TimeSpan.Zero);
     }
 }

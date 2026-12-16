@@ -33,10 +33,10 @@ public class NumberToWordsENTest
             .Returns("[ones]");
 
         //Act
-        string result = _numberToWordsEN.OnesSplit(number, false);
+        string words = _numberToWordsEN.OnesSplit(number, false);
 
         //Assert
-        result.Should().Be("[ones]");
+        words.Should().Be("[ones]");
 
         _onesToWordsMock.Verify(x => x.OnesSplit(number, false), Times.Once());
     }
@@ -50,10 +50,10 @@ public class NumberToWordsENTest
             .Returns("[tens]");
 
         //Act
-        string result = _numberToWordsEN.TensSplit(number, false);
+        string words = _numberToWordsEN.TensSplit(number, false);
 
         //Assert
-        result.Should().Be("[tens]");
+        words.Should().Be("[tens]");
 
         _tensToWordsMock.Verify(x => x.TensSplit(number, false), Times.Once());
     }
@@ -67,10 +67,10 @@ public class NumberToWordsENTest
             .Returns("[hundreds]");
 
         //Act
-        string result = _numberToWordsEN.HundredsSplit(number, false);
+        string words = _numberToWordsEN.HundredsSplit(number, false);
 
         //Assert
-        result.Should().Be("[hundreds]");
+        words.Should().Be("[hundreds]");
 
         _hundredsToWordsMock.Verify(x => x.HundredsSplit(number, false), Times.Once());
     }
@@ -84,10 +84,10 @@ public class NumberToWordsENTest
             .Returns("[thousands]");
 
         //Act
-        string result = _numberToWordsEN.ThousandsSplit(number, false);
+        string words = _numberToWordsEN.ThousandsSplit(number, false);
 
         //Assert
-        result.Should().Be("[thousands]");
+        words.Should().Be("[thousands]");
 
         _thousandsToWordsMock.Verify(x => x.ThousandsSplit(number, false), Times.Once());
     }
@@ -101,10 +101,10 @@ public class NumberToWordsENTest
             .Returns("[millions]");
 
         //Act
-        string result = _numberToWordsEN.MillionsSplit(number);
+        string words = _numberToWordsEN.MillionsSplit(number);
 
         //Assert
-        result.Should().Be("[millions]");
+        words.Should().Be("[millions]");
 
         _millionsToWordsMock.Verify(x => x.MillionsSplit(number), Times.Once());
     }
@@ -135,10 +135,10 @@ public class OnesToWordsENTest
     {
         //Arrange
         //Act
-        string result = _onesToWords.OnesSplit(number, hasBefore);
+        string words = _onesToWords.OnesSplit(number, hasBefore);
 
         //Assert
-        result.Should().Be(expectedWord);
+        words.Should().Be(expectedWord);
     }
 
     [Theory]
@@ -197,10 +197,10 @@ public class TensToWordsENTest
     {
         //Arrange
         //Act
-        string result = _tensToWords.TensSplit(number, hasBefore);
+        string words = _tensToWords.TensSplit(number, hasBefore);
 
         //Assert
-        result.Should().Be(expectedWord);
+        words.Should().Be(expectedWord);
     }
 
     [Theory]
@@ -246,10 +246,10 @@ public class HundredsToWordsENTest
     {
         //Arrange
         //Act
-        string result = _hundredsToWords.HundredsSplit(number, hasBefore);
+        string words = _hundredsToWords.HundredsSplit(number, hasBefore);
 
         //Assert
-        result.Should().Be(expectedWord);
+        words.Should().Be(expectedWord);
     }
 
     [Theory]
@@ -307,10 +307,10 @@ public class ThousandsToWordsENTest
     {
         //Arrange
         //Act
-        string result = _thousandsToWords.ThousandsSplit(number, hasBefore);
+        string words = _thousandsToWords.ThousandsSplit(number, hasBefore);
 
         //Assert
-        result.Should().Be(expectedWord);
+        words.Should().Be(expectedWord);
     }
 
     [Theory]
@@ -371,10 +371,10 @@ public class MillionsToWordsENTest
     {
         //Arrange
         //Act
-        string result = _millionsToWords.MillionsSplit(number);
+        string words = _millionsToWords.MillionsSplit(number);
 
         //Assert
-        result.Should().Be(expectedWord);
+        words.Should().Be(expectedWord);
     }
 
     [Theory]

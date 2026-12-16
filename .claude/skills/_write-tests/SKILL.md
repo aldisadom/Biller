@@ -113,8 +113,8 @@ does all three steps. `--old` must match exactly once, and the file is restored 
   `VerifyNoOtherCalls()`.
 - **Request validators** (`Validators/<Entity>`): no mocks. A `private static ValidRequest()`
   factory, one test proving it is valid, then tests that break a single field and assert
-  `result.Errors.Should().Contain(e => e.PropertyName == nameof(request.Field))`. Fields that fail
-  the same way (required field left empty) share one theory,
+  `validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.Field))`.
+  Fields that fail the same way (required field left empty) share one theory,
   `Validate_GivenEmptyRequiredField_IsInvalid`, fed by
   `IEnumerable<TheoryDataRow<Action<TRequest>, string>>` with one labelled row per field:
   `yield return new(r => r.CompanyName = string.Empty, nameof(TRequest.CompanyName)) { Label = "empty company name is rejected" };`.

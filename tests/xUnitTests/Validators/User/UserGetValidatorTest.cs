@@ -16,10 +16,10 @@ public class UserGetValidatorTest
         var request = new UserGetRequest();
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
         _validator.Should().BeAssignableTo<PagedRequestValidator<UserGetRequest>>();
     }
 }

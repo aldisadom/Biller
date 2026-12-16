@@ -16,10 +16,10 @@ public class InvoiceModelTest
         InvoiceModel invoice = new() { InvoiceNumber = invoiceNumber };
 
         //Act
-        string result = invoice.GenerateInvoiceName();
+        string invoiceName = invoice.GenerateInvoiceName();
 
         //Assert
-        result.Should().Be(expected);
+        invoiceName.Should().Be(expected);
     }
 
     [Fact]
@@ -33,10 +33,10 @@ public class InvoiceModelTest
         };
 
         //Act
-        string result = invoice.GenerateFileLocation();
+        string fileLocation = invoice.GenerateFileLocation();
 
         //Assert
-        result.Should().Be("WF-000012.pdf");
+        fileLocation.Should().Be("WF-000012.pdf");
     }
 
     [Fact]
@@ -53,10 +53,10 @@ public class InvoiceModelTest
         };
 
         //Act
-        decimal result = invoice.CalculateTotal();
+        decimal total = invoice.CalculateTotal();
 
         //Assert
-        result.Should().Be(25.5m);
+        total.Should().Be(25.5m);
     }
 
     [Fact]
@@ -66,9 +66,9 @@ public class InvoiceModelTest
         InvoiceModel invoice = new();
 
         //Act
-        decimal result = invoice.CalculateTotal();
+        decimal total = invoice.CalculateTotal();
 
         //Assert
-        result.Should().Be(0m);
+        total.Should().Be(0m);
     }
 }

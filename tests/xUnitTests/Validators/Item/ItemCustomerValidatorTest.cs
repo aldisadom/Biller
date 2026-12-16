@@ -18,10 +18,10 @@ public class ItemCustomerValidatorTest
         var request = new ItemCustomerRequest { Price = (decimal?)price };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 
     [Theory]
@@ -33,10 +33,10 @@ public class ItemCustomerValidatorTest
         var request = new ItemCustomerRequest { Price = (decimal)price };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.Errors.Should().ContainSingle(e => e.PropertyName == nameof(request.Price))
+        validationResult.Errors.Should().ContainSingle(e => e.PropertyName == nameof(request.Price))
             .Which.ErrorMessage.Should().Be("Please provide price that must be > 0");
     }
 }
