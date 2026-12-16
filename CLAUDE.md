@@ -89,8 +89,8 @@ Write code that a simplification pass would leave as it is. Clear beats short.
   where the type is generic (`QueryPage<T>` returns `Items`); a lambda parameter may be one or two
   letters (`i`, `ii`). Rename existing names only in code the task changes.
 - Types, not strings: the existing enums and constants and `nameof`, not raw strings or magic numbers.
-  In tests an expected message or number is a literal from the spec, not the constant the code uses
-  (`_write-tests`), so a wrong constant fails the test.
+  In tests an expected message or number never comes from the constant the code uses: write the
+  spec's literal, or take it from the request or the test's own data.
 - One job per method and class, in the place this file says it goes.
 - Fetch what a request needs in one call: filter, page and join where the data is (SQL, the API).
   No call per row, no loading a list to find one row. Don't add checks the operation already makes

@@ -215,6 +215,15 @@ Scope, tests and integration (291/291, 3 runs) passed in all four. Two findings,
   production code (tests lose `nameof`), and leaving it to `_write-tests` (the review and
   BillioIntegrationTest don't read it). No code change.
 
+## Review round 3 (2026-12-16, the last)
+
+- **F10 `CLAUDE.md:92`, F9's wording. Fixed (2026-12-16), not reviewed.** "An expected message
+  or number is a literal from the spec" contradicted BillioIntegrationTest/CLAUDE.md:34 (expected
+  values from the request, the spec or the test's data) and would hard-code values tests take
+  from their request (`SeriesTests.cs:257`, `InvoiceTest.cs:2265`). Decided (owner): "In tests an
+  expected message or number never comes from the constant the code uses: write the spec's
+  literal, or take it from the request or the test's own data." No code change.
+
 ### What keeps coming back
 
 Every finding is a rule that is good advice in general but, read as absolute, collides with a
