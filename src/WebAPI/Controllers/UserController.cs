@@ -21,7 +21,6 @@ namespace WebAPI.Controllers;
 public class UserController : ControllerBase
 {
     private readonly IUserService _userService;
-    private readonly ILogger<UserController> _logger;
     private readonly IValidator<UserAddRequest> _validatorAdd;
     private readonly IValidator<UserUpdateRequest> _validatorUpdate;
     private readonly IValidator<UserLoginRequest> _validatorLogin;
@@ -31,17 +30,15 @@ public class UserController : ControllerBase
     /// Constructor
     /// </summary>
     /// <param name="userService"></param>
-    /// <param name="logger"></param>
     /// <param name="validatorAdd"></param>
     /// <param name="validatorUpdate"></param>
     /// <param name="validatorLogin"></param>
     /// <param name="validatorGet"></param>
-    public UserController(IUserService userService, ILogger<UserController> logger,
+    public UserController(IUserService userService,
         IValidator<UserAddRequest> validatorAdd, IValidator<UserUpdateRequest> validatorUpdate, IValidator<UserLoginRequest> validatorLogin,
         IValidator<UserGetRequest> validatorGet)
     {
         _userService = userService;
-        _logger = logger;
 
         _validatorAdd = validatorAdd;
         _validatorUpdate = validatorUpdate;

@@ -21,7 +21,6 @@ namespace WebAPI.Controllers;
 public class SellerController : ControllerBase
 {
     private readonly ISellerService _sellerService;
-    private readonly ILogger<SellerController> _logger;
     private readonly IValidator<SellerAddRequest> _validatorAdd;
     private readonly IValidator<SellerUpdateRequest> _validatorUpdate;
     private readonly IValidator<SellerGetRequest> _validatorGet;
@@ -30,16 +29,14 @@ public class SellerController : ControllerBase
     /// Constructor
     /// </summary>
     /// <param name="sellerService"></param>
-    /// <param name="logger"></param>
     /// <param name="validatorAdd"></param>
     /// <param name="validatorUpdate"></param>
     /// <param name="validatorGet"></param>
-    public SellerController(ISellerService sellerService, ILogger<SellerController> logger,
+    public SellerController(ISellerService sellerService,
         IValidator<SellerAddRequest> validatorAdd, IValidator<SellerUpdateRequest> validatorUpdate,
         IValidator<SellerGetRequest> validatorGet)
     {
         _sellerService = sellerService;
-        _logger = logger;
 
         _validatorAdd = validatorAdd;
         _validatorUpdate = validatorUpdate;

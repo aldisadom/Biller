@@ -66,7 +66,7 @@ public class PasswordEncryptionServiceTest
         Action act = () => new PasswordEncryptionService(optionsMock.Object);
 
         //Assert
-        act.Should().Throw<ArgumentNullException>();
+        act.Should().Throw<InvalidOperationException>().WithMessage("Password salt is missing");
 
         optionsMock.Verify(m => m.Value, Times.Once());
     }

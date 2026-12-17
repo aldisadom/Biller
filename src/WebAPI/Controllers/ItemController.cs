@@ -21,7 +21,6 @@ namespace WebAPI.Controllers;
 public class ItemController : ControllerBase
 {
     private readonly IItemService _itemService;
-    private readonly ILogger<ItemController> _logger;
     private readonly IValidator<ItemAddRequest> _validatorAdd;
     private readonly IValidator<ItemUpdateRequest> _validatorUpdate;
     private readonly IValidator<ItemGetRequest> _validatorGet;
@@ -31,17 +30,15 @@ public class ItemController : ControllerBase
     /// Constructor
     /// </summary>
     /// <param name="itemService"></param>
-    /// <param name="logger"></param>
     /// <param name="validatorAdd"></param>
     /// <param name="validatorUpdate"></param>
     /// <param name="validatorGet"></param>
     /// <param name="validatorCustomer"></param>
-    public ItemController(IItemService itemService, ILogger<ItemController> logger,
+    public ItemController(IItemService itemService,
         IValidator<ItemAddRequest> validatorAdd, IValidator<ItemUpdateRequest> validatorUpdate,
         IValidator<ItemGetRequest> validatorGet, IValidator<ItemCustomerRequest> validatorCustomer)
     {
         _itemService = itemService;
-        _logger = logger;
 
         _validatorAdd = validatorAdd;
         _validatorUpdate = validatorUpdate;

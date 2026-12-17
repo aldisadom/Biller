@@ -33,53 +33,28 @@ public class MappingTestHelper
             return false;
         };
 
-        if (style == MapStyle.MappedAllTo)
+        // MappedAllTo: every target property is set from the source. UsedAllFrom: every source property reaches the target.
+        var checkedProps = style == MapStyle.MappedAllTo ? toProps : fromProps;
+
+        foreach (var checkedProp in checkedProps)
         {
-            foreach (var toProp in toProps)
-            {
-                if (ignoreProps != null && ignoreProps.Contains(toProp.Name))
-                    continue;
+            if (ignoreProps != null && ignoreProps.Contains(checkedProp.Name))
+                continue;
 
-                var fromProp = fromProps.FirstOrDefault(p => p.Name == toProp.Name && p.PropertyType == toProp.PropertyType);
-                fromProp.Should().NotBeNull($"Property '{toProp.Name}' should exist in source type.");
+            var fromProp = fromProps.FirstOrDefault(p => p.Name == checkedProp.Name && p.PropertyType == checkedProp.PropertyType);
+            var toProp = toProps.FirstOrDefault(p => p.Name == checkedProp.Name && p.PropertyType == checkedProp.PropertyType);
+            fromProp.Should().NotBeNull($"Property '{checkedProp.Name}' should exist in source type.");
+            toProp.Should().NotBeNull($"Property '{checkedProp.Name}' should exist in target type.");
 
-                var fromValue = fromProp!.GetValue(from);
-                var toValue = toProp.GetValue(to);
+            var fromValue = fromProp!.GetValue(from);
+            var toValue = toProp!.GetValue(to);
 
-                fromValue.Should().NotBeNull();
-                toValue.Should().NotBeNull();
+            fromValue.Should().NotBeNull();
+            toValue.Should().NotBeNull();
 
-                var fromIsDefault = isDefault(fromValue);
-                var toIsDefault = isDefault(toValue);
-
-                fromIsDefault.Should().BeFalse($"Property '{toProp.Name}' in source should not be default.");
-                toIsDefault.Should().BeFalse($"Property '{toProp.Name}' in target should not be default.");
-                toValue.Should().BeEquivalentTo(fromValue, $"Property '{toProp.Name}' should have equivalent value.");
-            }
-        }
-        else
-        {
-            foreach (var fromProp in fromProps)
-            {
-                if (ignoreProps != null && ignoreProps.Contains(fromProp.Name))
-                    continue;
-
-                var toProp = toProps.FirstOrDefault(p => p.Name == fromProp.Name && p.PropertyType == fromProp.PropertyType);
-                toProp.Should().NotBeNull($"Property '{fromProp.Name}' should exist in target type.");
-
-                var fromValue = fromProp.GetValue(from);
-                var toValue = toProp!.GetValue(to);
-
-                fromValue.Should().NotBeNull();
-                toValue.Should().NotBeNull();
-
-                var fromIsDefault = isDefault(fromValue);
-                var toIsDefault = isDefault(toValue);
-
-                fromIsDefault.Should().BeFalse($"Property '{toProp.Name}' in source should not be default.");
-                toIsDefault.Should().BeFalse($"Property '{toProp.Name}' in target should not be default.");
-                fromValue.Should().BeEquivalentTo(toValue, $"Property '{fromProp.Name}' should have equivalent value.");
-            }
+            isDefault(fromValue).Should().BeFalse($"Property '{checkedProp.Name}' in source should not be default.");
+            isDefault(toValue).Should().BeFalse($"Property '{checkedProp.Name}' in target should not be default.");
+            toValue.Should().BeEquivalentTo(fromValue, $"Property '{checkedProp.Name}' should have equivalent value.");
         }
     }
 }

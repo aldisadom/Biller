@@ -3,6 +3,7 @@ using BillerContracts.Responses;
 using Domain.Exceptions;
 using FluentValidation;
 using Newtonsoft.Json;
+using Npgsql;
 using System.Data.Common;
 using System.Net;
 using System.Security;
@@ -41,100 +42,40 @@ public class ErrorChecking
         }
         catch (Exception e)
         {
-            string message;
-            string extendedMessage;
-            HttpStatusCode statusCode;
-
-            switch (e)
+            ErrorModel errorMessage = e switch
             {
-                case ValidationException:
-                    message = "Validation failure";
-                    extendedMessage = e.Message;
-                    statusCode = HttpStatusCode.BadRequest;
-                    break;
+                ValidationException => new("Validation failure", e.Message, HttpStatusCode.BadRequest),
+                UnauthorizedAccessException => new("Unauthorized", e.Message, HttpStatusCode.Unauthorized),
+                NotImplementedException => new("Not implemented", e.Message, HttpStatusCode.NotImplemented),
+                SecurityException => new("Authentication error", e.Message, HttpStatusCode.Unauthorized),
+                NullReferenceException => new("Null reference caught", e.Message, HttpStatusCode.NotFound),
+                ArgumentException => new("Argument is incorrect", e.Message, HttpStatusCode.BadRequest),
+                NotFoundException => new("Entity not found", e.Message, HttpStatusCode.NotFound),
+                PostgresException postgresException => PostgresError(postgresException),
+                DbException => new("Database error", e.Message, HttpStatusCode.InternalServerError),
+                _ => new("General error", e.Message, HttpStatusCode.InternalServerError)
+            };
 
-                case UnauthorizedAccessException:
-                    message = "Unauthorized";
-                    extendedMessage = e.Message;
-                    statusCode = HttpStatusCode.Unauthorized;
-                    break;
-
-                case NotImplementedException:
-                    message = "Not implemented";
-                    extendedMessage = e.Message;
-                    statusCode = HttpStatusCode.NotImplemented;
-                    break;
-
-                case SecurityException:
-                    message = "Authentication error";
-                    extendedMessage = e.Message;
-                    statusCode = HttpStatusCode.Unauthorized;
-                    break;
-
-                case NullReferenceException:
-                    message = "Null reference caught";
-                    extendedMessage = e.Message;
-                    statusCode = HttpStatusCode.NotFound;
-                    break;
-
-                case ArgumentException:
-                    message = "Argument is incorrect";
-                    extendedMessage = e.Message;
-                    statusCode = HttpStatusCode.BadRequest;
-                    break;
-
-                case NotFoundException:
-                    message = "Entity not found";
-                    extendedMessage = e.Message;
-                    statusCode = HttpStatusCode.NotFound;
-                    break;
-
-                case Npgsql.PostgresException:
-
-                    string constrain = ((Npgsql.PostgresException)e).ConstraintName ?? "";
-
-                    if (e.Message.Contains("duplicate key value violates unique constraint"))
-                    {
-                        message = "Validation failure";
-                        extendedMessage = "Key is already used: " + constrain.Split("_")[1];
-                        statusCode = HttpStatusCode.BadRequest;
-                    }
-                    else if (e.Message.Contains("update or delete") && e.Message.Contains("violates foreign key constraint"))
-                    {
-                        message = "Validation failure";
-                        extendedMessage = "Can not delete (please clear all dependants) or update (item not found): " + constrain.Split("fk_")[1];
-                        statusCode = HttpStatusCode.BadRequest;
-                    }
-                    else if (e.Message.Contains("insert or update"))
-                    {
-                        message = "Validation failure";
-                        extendedMessage = "Key does not exist: " + constrain.Split("fk_")[1];
-                        statusCode = HttpStatusCode.BadRequest;
-                    }
-                    else
-                    {
-                        message = "Database error";
-                        extendedMessage = e.Message;
-                        statusCode = HttpStatusCode.InternalServerError;
-                    }
-                    break;
-
-                case DbException:
-                    message = "Database error";
-                    extendedMessage = e.Message;
-                    statusCode = HttpStatusCode.InternalServerError;
-                    break;
-
-                default:
-                    message = "General error";
-                    extendedMessage = e.Message;
-                    statusCode = HttpStatusCode.InternalServerError;
-                    break;
-            }
-
-            ErrorModel errorMessage = new(message, extendedMessage, statusCode);
             await UpdateContextAndLog(errorMessage, context, e);
         }
+    }
+
+    private static ErrorModel PostgresError(PostgresException e)
+    {
+        string constraint = e.ConstraintName ?? "";
+
+        if (e.SqlState == PostgresErrorCodes.UniqueViolation)
+            return new("Validation failure", "Key is already used: " + constraint.Split("_")[1], HttpStatusCode.BadRequest);
+
+        if (e.SqlState != PostgresErrorCodes.ForeignKeyViolation)
+            return new("Database error", e.Message, HttpStatusCode.InternalServerError);
+
+        // Only the message says which side broke the foreign key: a new or changed referencing row,
+        // or a deleted or changed referenced row.
+        if (e.MessageText.StartsWith("insert or update", StringComparison.Ordinal))
+            return new("Validation failure", "Key does not exist: " + constraint.Split("fk_")[1], HttpStatusCode.BadRequest);
+
+        return new("Validation failure", "Can not delete (please clear all dependants) or update (item not found): " + constraint.Split("fk_")[1], HttpStatusCode.BadRequest);
     }
 
     private async Task UpdateContextAndLog(ErrorModel errorMessage, HttpContext context, Exception e)
