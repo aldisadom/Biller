@@ -6,7 +6,6 @@ using AwesomeAssertions;
 using Domain.IOptions;
 using Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Moq;
 using QuestPDF.Drawing.Exceptions;
 
@@ -24,10 +23,10 @@ public class InvoiceDocumentFactoryTest
     // missing family or a character Calibri can't draw throws.
     static InvoiceDocumentFactoryTest()
     {
-        new ServiceCollection().AddPdfGenerator(Options.Create(new FontSettings
+        new ServiceCollection().AddPdfGenerator(new FontSettings
         {
             Fonts = [new FontSetting { Path = RepoFonts.CalibriPath }]
-        }));
+        });
     }
 
     public InvoiceDocumentFactoryTest()

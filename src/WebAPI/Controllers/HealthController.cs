@@ -11,17 +11,6 @@ namespace WebAPI.Controllers;
 [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
 public class HealthController : ControllerBase
 {
-    private readonly ILogger<HealthController> _logger;
-
-    /// <summary>
-    /// Constructor
-    /// </summary>
-    /// <param name="logger"></param>
-    public HealthController(ILogger<HealthController> logger)
-    {
-        _logger = logger;
-    }
-
     /// <summary>
     /// Gets health status
     /// </summary>

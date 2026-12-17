@@ -9,7 +9,6 @@ using AwesomeAssertions;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using Moq;
 using WebAPI.Controllers;
 
@@ -35,7 +34,6 @@ public class SeriesControllerTest
 
         _seriesController = new SeriesController(
             _seriesServiceMock.Object,
-            new Mock<ILogger<SeriesController>>().Object,
             _validatorAddMock.Object,
             _validatorUpdateMock.Object,
             _validatorGetMock.Object);

@@ -9,7 +9,6 @@ using AwesomeAssertions;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using Moq;
 using WebAPI.Controllers;
 
@@ -37,7 +36,6 @@ public class InvoiceControllerTest
 
         _invoiceController = new InvoiceController(
             _invoiceServiceMock.Object,
-            new Mock<ILogger<InvoiceController>>().Object,
             _validatorAddMock.Object,
             _validatorGenerateMock.Object,
             _validatorUpdateMock.Object,

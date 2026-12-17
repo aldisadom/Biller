@@ -112,7 +112,7 @@ public class InvoiceDocumentSF : IDocument
             foreach (InvoiceItemModel invoiceItem in Model.Items)
             {
                 table.Cell().Element(CellStyle).Text((Model.Items.IndexOf(invoiceItem) + 1).ToString());
-                if (invoiceItem.Comments is null || invoiceItem.Comments == string.Empty)
+                if (string.IsNullOrEmpty(invoiceItem.Comments))
                     table.Cell().Element(CellStyle).Text(invoiceItem.Name);
                 else
                     table.Cell().Element(CellStyle).Text($"{invoiceItem.Name} ({invoiceItem.Comments})");

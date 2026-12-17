@@ -21,7 +21,6 @@ namespace WebAPI.Controllers;
 public class InvoiceController : ControllerBase
 {
     private readonly IInvoiceService _invoiceService;
-    private readonly ILogger<InvoiceController> _logger;
     private readonly IValidator<InvoiceAddRequest> _validatorAdd;
     private readonly IValidator<InvoiceGenerateRequest> _validatorGenerate;
     private readonly IValidator<InvoiceUpdateRequest> _validatorUpdate;
@@ -31,17 +30,15 @@ public class InvoiceController : ControllerBase
     /// Constructor
     /// </summary>
     /// <param name="invoiceService"></param>
-    /// <param name="logger"></param>
     /// <param name="validatorAdd"></param>
     /// <param name="validatorGenerate"></param>
     /// <param name="validatorUpdate"></param>
     /// <param name="validatorGet"></param>
-    public InvoiceController(IInvoiceService invoiceService, ILogger<InvoiceController> logger,
+    public InvoiceController(IInvoiceService invoiceService,
         IValidator<InvoiceAddRequest> validatorAdd, IValidator<InvoiceGenerateRequest> validatorGenerate,
         IValidator<InvoiceUpdateRequest> validatorUpdate, IValidator<InvoiceGetRequest> validatorGet)
     {
         _invoiceService = invoiceService;
-        _logger = logger;
         _validatorAdd = validatorAdd;
         _validatorGenerate = validatorGenerate;
         _validatorUpdate = validatorUpdate;

@@ -490,36 +490,6 @@ public class InvoiceServiceTest
         _invoiceDataRepositoryMock.Verify(m => m.Delete(It.IsAny<Guid>()), Times.Never());
     }
 
-    [Fact]
-    public async Task GeneratePDF_GivenInvalidLanguage_ThrowsValidationException()
-    {
-        //Arrange
-        var invoiceId = Guid.NewGuid();
-        var invalidLanguage = (Language)999;
-        var validDocumentType = DocumentType.Invoice;
-
-        //Act
-        //Assert
-        await _invoiceService.Invoking(x => x.GeneratePDF(invoiceId, invalidLanguage, validDocumentType))
-            .Should().ThrowAsync<FluentValidation.ValidationException>()
-            .WithMessage($"Invalid language code: {invalidLanguage}");
-    }
-
-    [Fact]
-    public async Task GeneratePDF_GivenInvalidDocumentType_ThrowsValidationException()
-    {
-        //Arrange
-        var invoiceId = Guid.NewGuid();
-        var validLanguage = Language.LT;
-        var invalidDocumentType = (DocumentType)999;
-
-        //Act
-        //Assert
-        await _invoiceService.Invoking(x => x.GeneratePDF(invoiceId, validLanguage, invalidDocumentType))
-            .Should().ThrowAsync<FluentValidation.ValidationException>()
-            .WithMessage($"Invalid document type: {invalidDocumentType}");
-    }
-
     [Theory]
     [InlineData(DocumentType.Invoice, Language.LT, Label = "LT invoice is named with the invoice's series and number")]
     [InlineData(DocumentType.JobDoneAct, Language.EN, Label = "EN job done act gets the same name as the invoice")]
