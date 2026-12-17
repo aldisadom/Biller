@@ -10,7 +10,6 @@ using AwesomeAssertions.Execution;
 using Infrastructure;
 using Infrastructure.Repository;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Npgsql;
 using QuestPDF.Drawing;
 using QuestPDF.Infrastructure;
@@ -151,12 +150,12 @@ public class DependencyInjectionTests
         //Arrange
         var services = new ServiceCollection();
 
-        var fontSettings = Options.Create(new FontSettings
+        var fontSettings = new FontSettings
         {
             Fonts = [
                 new FontSetting { Path = RepoFonts.CalibriPath }
                 ]
-        });
+        };
 
         //Act
         var returnedServices = services.AddPdfGenerator(fontSettings);
@@ -218,12 +217,12 @@ public class DependencyInjectionTests
     {
         //Arrange
         var services = new ServiceCollection();
-        var fontSettings = Options.Create(new FontSettings
+        var fontSettings = new FontSettings
         {
             Fonts = [
                 new FontSetting { Path = RepoFonts.CalibriPath }
             ]
-        });
+        };
 
         //Act
         // A family no test registers: the process-wide registry may already hold the documents' family.
@@ -234,20 +233,6 @@ public class DependencyInjectionTests
             .WithMessage("*font family Winterfell Sans that the documents use*");
     }
 
-    [Fact]
-    public void AddPdfGenerator_GivenNullOptions_ThrowsArgumentNullException()
-    {
-        //Arrange
-        var services = new ServiceCollection();
-
-        //Act
-        Action act = () => services.AddPdfGenerator(null!);
-
-        //Assert
-        act.Should().Throw<ArgumentNullException>()
-            .WithMessage("*Font settings cannot be null*");
-    }
-
     [Theory]
     [InlineData(null, Label = "missing font path throws")]
     [InlineData("", Label = "empty font path throws")]
@@ -255,12 +240,12 @@ public class DependencyInjectionTests
     {
         //Arrange
         var services = new ServiceCollection();
-        var fontSettings = Options.Create(new FontSettings
+        var fontSettings = new FontSettings
         {
             Fonts = [
                 new FontSetting { Path = path! }
             ]
-        });
+        };
 
         //Act
         Action act = () => services.AddPdfGenerator(fontSettings);
@@ -285,7 +270,7 @@ public class DependencyInjectionTests
         var services = new ServiceCollection();
 
         //Act
-        Action act = () => services.AddPdfGenerator(Options.Create(fontSettings));
+        Action act = () => services.AddPdfGenerator(fontSettings);
 
         //Assert
         act.Should().Throw<ArgumentException>()
@@ -305,7 +290,7 @@ public class DependencyInjectionTests
         };
 
         //Act
-        Action act = () => services.AddPdfGenerator(Options.Create(fontSettings));
+        Action act = () => services.AddPdfGenerator(fontSettings);
 
         //Assert
         act.Should().Throw<FileNotFoundException>()

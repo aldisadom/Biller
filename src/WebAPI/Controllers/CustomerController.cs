@@ -21,7 +21,6 @@ namespace WebAPI.Controllers;
 public class CustomerController : ControllerBase
 {
     private readonly ICustomerService _customerService;
-    private readonly ILogger<CustomerController> _logger;
     private readonly IValidator<CustomerAddRequest> _validatorAdd;
     private readonly IValidator<CustomerUpdateRequest> _validatorUpdate;
     private readonly IValidator<CustomerGetRequest> _validatorGet;
@@ -30,16 +29,14 @@ public class CustomerController : ControllerBase
     /// Constructor
     /// </summary>
     /// <param name="customerService"></param>
-    /// <param name="logger"></param>
     /// <param name="validatorAdd"></param>
     /// <param name="validatorUpdate"></param>
     /// <param name="validatorGet"></param>
-    public CustomerController(ICustomerService customerService, ILogger<CustomerController> logger,
+    public CustomerController(ICustomerService customerService,
         IValidator<CustomerAddRequest> validatorAdd, IValidator<CustomerUpdateRequest> validatorUpdate,
         IValidator<CustomerGetRequest> validatorGet)
     {
         _customerService = customerService;
-        _logger = logger;
 
         _validatorAdd = validatorAdd;
         _validatorUpdate = validatorUpdate;

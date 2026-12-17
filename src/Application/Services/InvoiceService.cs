@@ -158,12 +158,6 @@ public class InvoiceService : IInvoiceService
 
     public async Task<(MemoryStream, string)> GeneratePDF(Guid id, Language languageCode, DocumentType documentType)
     {
-        if (!Enum.IsDefined(typeof(Language), languageCode))
-            throw new ValidationException($"Invalid language code: {languageCode}");
-
-        if (!Enum.IsDefined(typeof(DocumentType), documentType))
-            throw new ValidationException($"Invalid document type: {documentType}");
-
         InvoiceModelFull invoiceData = await Get(id);
         return (_invoiceDocumentFactory.GeneratePdf(documentType, languageCode, invoiceData), invoiceData.GenerateFileLocation());
     }

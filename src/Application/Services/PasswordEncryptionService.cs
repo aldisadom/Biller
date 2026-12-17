@@ -12,7 +12,7 @@ public class PasswordEncryptionService : IPasswordEncryptionService
     {
         _passwordPepper = passwordEncryption.Value.Pepper;
         if (string.IsNullOrEmpty(_passwordPepper))
-            throw new ArgumentNullException(_passwordPepper, "Password salt is missing");
+            throw new InvalidOperationException("Password salt is missing");
     }
 
     public (string hashed, string saltUsed) Encrypt(string password, string? salt = null)

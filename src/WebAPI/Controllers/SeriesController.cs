@@ -21,7 +21,6 @@ namespace WebAPI.Controllers;
 public class SeriesController : ControllerBase
 {
     private readonly ISeriesService _seriesService;
-    private readonly ILogger<SeriesController> _logger;
     private readonly IValidator<SeriesAddRequest> _validatorAdd;
     private readonly IValidator<SeriesUpdateRequest> _validatorUpdate;
     private readonly IValidator<SeriesGetRequest> _validatorGet;
@@ -30,16 +29,14 @@ public class SeriesController : ControllerBase
     /// Constructor
     /// </summary>
     /// <param name="seriesService"></param>
-    /// <param name="logger"></param>
     /// <param name="validatorAdd"></param>
     /// <param name="validatorUpdate"></param>
     /// <param name="validatorGet"></param>
-    public SeriesController(ISeriesService seriesService, ILogger<SeriesController> logger,
+    public SeriesController(ISeriesService seriesService,
         IValidator<SeriesAddRequest> validatorAdd, IValidator<SeriesUpdateRequest> validatorUpdate,
         IValidator<SeriesGetRequest> validatorGet)
     {
         _seriesService = seriesService;
-        _logger = logger;
 
         _validatorAdd = validatorAdd;
         _validatorUpdate = validatorUpdate;
