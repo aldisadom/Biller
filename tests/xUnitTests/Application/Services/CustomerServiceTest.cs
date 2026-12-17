@@ -64,6 +64,30 @@ public class CustomerServiceTest
     }
 
     [Fact]
+    public async Task GetIds_GivenIds_ReturnsTheirCustomers()
+    {
+        //Arrange
+        CustomerEntity winterfell = new() { Id = Guid.NewGuid(), CompanyName = "Winterfell" };
+        CustomerEntity riverrun = new() { Id = Guid.NewGuid(), CompanyName = "Riverrun" };
+        List<Guid> ids = [winterfell.Id, riverrun.Id];
+
+        _customerRepositoryMock.Setup(m => m.Get(ids))
+                        .ReturnsAsync([winterfell, riverrun]);
+
+        //Act
+        List<CustomerModel> customerModels = await _customerService.Get(ids);
+
+        //Assert
+        customerModels.Should().BeEquivalentTo(new List<CustomerModel>
+        {
+            new() { Id = winterfell.Id, CompanyName = "Winterfell" },
+            new() { Id = riverrun.Id, CompanyName = "Riverrun" }
+        });
+
+        _customerRepositoryMock.Verify(m => m.Get(ids), Times.Once());
+    }
+
+    [Fact]
     public async Task GetForSeller_GivenSellersCustomer_ReturnsCustomer()
     {
         //Arrange

@@ -65,11 +65,10 @@ public class ItemService : IItemService
     // invoice of that customer uses that version, so no saved invoice changes (BIL-124).
     public async Task SetCustomer(Guid id, Guid customerId, decimal? price)
     {
-        ItemModel item = await Get(id, null);
-        await _customerService.GetForSeller(customerId, item.SellerId);
-
         ItemCustomerPriceCheckEntity customerPrice = await _itemRepository.GetCustomerPrice(id, customerId)
             ?? throw new NotFoundException($"Item:{id} not found");
+
+        await _customerService.GetForSeller(customerId, customerPrice.SellerId);
 
         if (price is not null && customerPrice.Price is not null)
             throw new ValidationException($"Customer id {customerId} already has a price for item {id} version {customerPrice.Version}");
@@ -101,17 +100,15 @@ public class ItemService : IItemService
 
     public async Task Update(ItemModel item)
     {
-        await Get(item.Id, null);
-
         ItemEntity itemEntity = item.ToEntity();
 
-        await _itemRepository.Update(itemEntity);
+        if (!await _itemRepository.Update(itemEntity))
+            throw new NotFoundException($"Item:{item.Id} not found");
     }
 
     public async Task Delete(Guid id)
     {
-        await Get(id, null);
-
-        await _itemRepository.Delete(id);
+        if (!await _itemRepository.Delete(id))
+            throw new NotFoundException($"Item:{id} not found");
     }
 }

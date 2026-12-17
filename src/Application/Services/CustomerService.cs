@@ -29,6 +29,13 @@ public class CustomerService : ICustomerService
         return customerEntity.ToModel();
     }
 
+    public async Task<List<CustomerModel>> Get(List<Guid> ids)
+    {
+        IEnumerable<CustomerEntity> customerEntities = await _customerRepository.Get(ids);
+
+        return customerEntities.Select(c => c.ToModel()).ToList();
+    }
+
     public async Task<(IEnumerable<CustomerModel> Customers, int TotalCount, int Page)> Get(CustomerGetRequest? query)
     {
         int page = query?.Page ?? 1;

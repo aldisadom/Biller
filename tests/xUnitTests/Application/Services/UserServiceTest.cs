@@ -132,6 +132,30 @@ public class UserServiceTest
         _userRepositoryMock.Verify(m => m.Get(id), Times.Once());
     }
 
+    [Fact]
+    public async Task GetIds_GivenIds_ReturnsTheirUsers()
+    {
+        //Arrange
+        UserEntity tyrion = new() { Id = Guid.NewGuid(), Name = "Tyrion" };
+        UserEntity sansa = new() { Id = Guid.NewGuid(), Name = "Sansa" };
+        List<Guid> ids = [tyrion.Id, sansa.Id];
+
+        _userRepositoryMock.Setup(m => m.Get(ids))
+                        .ReturnsAsync([tyrion, sansa]);
+
+        //Act
+        List<UserModel> userModels = await _userService.Get(ids);
+
+        //Assert
+        userModels.Should().BeEquivalentTo(new List<UserModel>
+        {
+            new() { Id = tyrion.Id, Name = "Tyrion" },
+            new() { Id = sansa.Id, Name = "Sansa" }
+        });
+
+        _userRepositoryMock.Verify(m => m.Get(ids), Times.Once());
+    }
+
     public static IEnumerable<TheoryDataRow<UserGetRequest?, int, int>> GetQueryTestData()
     {
         yield return new(null, 1, 25) { Label = "no query reads the first 25 users" };

@@ -13,9 +13,7 @@ decide first): `simplify-3-design`.
 - [x] S4 `StartupSwagger.cs:18-21`: remove the dead OAuth block (no caller passes `withOauth`),
       `AddMvc()` and the filter with no `[Authorize]` to act on.
 - [x] S5 `InvoiceService.GeneratePDF:161-165`: drop the enum checks `InvoiceGenerateValidator` already makes.
-- [ ] S6 `InvoiceService.Update:107-110`: drop the 4 field copies the repository never reads.
-      Skipped: `InvoiceServiceTest` pins that the stored user, status, series and number reach the
-      repository; dropping them loosens that assert and the guard that keeps series and number.
+- S6 moved to part 3 (`simplify-3-design`): it drops a guard, so it needs a decision.
 - [x] S7 `StartupInjection.cs:26`, `PasswordEncryptionService.cs:15`: `InvalidOperationException`
       instead of `ArgumentNullException(value, ...)`.
 - [x] S8 PDF documents: `string.IsNullOrEmpty(invoiceItem.Comments)`.

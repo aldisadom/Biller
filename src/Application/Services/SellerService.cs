@@ -27,6 +27,13 @@ public class SellerService : ISellerService
         return sellerEntity.ToModel();
     }
 
+    public async Task<List<SellerModel>> Get(List<Guid> ids)
+    {
+        IEnumerable<SellerEntity> sellerEntities = await _sellerRepository.Get(ids);
+
+        return sellerEntities.Select(s => s.ToModel()).ToList();
+    }
+
     public async Task<(IEnumerable<SellerModel> Sellers, int TotalCount, int Page)> Get(SellerGetRequest? query)
     {
         int page = query?.Page ?? 1;
