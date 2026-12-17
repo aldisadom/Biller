@@ -10,7 +10,7 @@ namespace xUnitTests.Application.MappingProfiles;
 
 public class InvoiceMappingProfileTest
 {
-    private static List<InvoiceItemModel> NewItems() =>
+    private static List<InvoiceItemModel> NewInvoiceItems() =>
     [
         new InvoiceItemModel
         {
@@ -41,7 +41,7 @@ public class InvoiceMappingProfileTest
         SeriesId = Guid.NewGuid(),
         SeriesName = "INV",
         InvoiceNumber = 6,
-        Items = NewItems(),
+        Items = NewInvoiceItems(),
         Comments = "invoice comment",
         Status = InvoiceStatus.Send,
         CreatedDate = DateOnly.FromDateTime(DateTime.Now),
@@ -250,8 +250,8 @@ public class InvoiceMappingProfileTest
             UserId = Guid.NewGuid(),
             SellerId = Guid.NewGuid(),
             CustomerId = Guid.NewGuid(),
-            Items = NewItems()
-                .Select(item => new InvoiceItemRequest() { Id = item.ItemId, Quantity = item.Quantity, Comments = item.Comments })
+            Items = NewInvoiceItems()
+                .Select(invoiceItem => new InvoiceItemRequest() { Id = invoiceItem.ItemId, Quantity = invoiceItem.Quantity, Comments = invoiceItem.Comments })
                 .ToList(),
             Comments = "invoice comment",
             CreatedDate = DateOnly.FromDateTime(DateTime.Now),

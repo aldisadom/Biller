@@ -70,10 +70,10 @@ public class FontCharacterReaderTest
         byte[] font = File.ReadAllBytes(RepoFonts.CalibriPath);
 
         //Act
-        HashSet<int> result = FontCharacterReader.Read(font, RepoFonts.CalibriPath);
+        HashSet<int> fontCodePoints = FontCharacterReader.Read(font, RepoFonts.CalibriPath);
 
         //Assert
-        result.Should().Contain(characters.Select(c => (int)c));
+        fontCodePoints.Should().Contain(characters.Select(c => (int)c));
     }
 
     [Theory]
@@ -86,10 +86,10 @@ public class FontCharacterReaderTest
         byte[] font = File.ReadAllBytes(RepoFonts.CalibriPath);
 
         //Act
-        HashSet<int> result = FontCharacterReader.Read(font, RepoFonts.CalibriPath);
+        HashSet<int> fontCodePoints = FontCharacterReader.Read(font, RepoFonts.CalibriPath);
 
         //Assert
-        result.Should().NotContain(codePoint);
+        fontCodePoints.Should().NotContain(codePoint);
     }
 
     [Fact]
@@ -100,10 +100,10 @@ public class FontCharacterReaderTest
         byte[] font = FontWithSubtable(3, 10, Format12(0x1F408, 0x1F40A, 0));
 
         //Act
-        HashSet<int> result = FontCharacterReader.Read(font, "dragons.ttf");
+        HashSet<int> fontCodePoints = FontCharacterReader.Read(font, "dragons.ttf");
 
         //Assert
-        result.Should().BeEquivalentTo([0x1F409, 0x1F40A]);
+        fontCodePoints.Should().BeEquivalentTo([0x1F409, 0x1F40A]);
     }
 
     [Fact]
@@ -113,10 +113,10 @@ public class FontCharacterReaderTest
         byte[] font = FontWithSubtable(3, 1, Format4(0x41, 0x43));
 
         //Act
-        HashSet<int> result = FontCharacterReader.Read(font, "abc.ttf");
+        HashSet<int> fontCodePoints = FontCharacterReader.Read(font, "abc.ttf");
 
         //Assert
-        result.Should().BeEquivalentTo([0x41, 0x42, 0x43]);
+        fontCodePoints.Should().BeEquivalentTo([0x41, 0x42, 0x43]);
     }
 
     // A text shaper uses the full table when a font has both, so a character only the basic table
@@ -128,10 +128,10 @@ public class FontCharacterReaderTest
         byte[] font = FontWithSubtables((3, 1, Format4(0x41, 0x43)), (3, 10, Format12(0x41, 0x42, 1)));
 
         //Act
-        HashSet<int> result = FontCharacterReader.Read(font, "both.ttf");
+        HashSet<int> fontCodePoints = FontCharacterReader.Read(font, "both.ttf");
 
         //Assert
-        result.Should().BeEquivalentTo([0x41, 0x42]);
+        fontCodePoints.Should().BeEquivalentTo([0x41, 0x42]);
     }
 
     [Fact]

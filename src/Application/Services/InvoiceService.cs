@@ -68,11 +68,11 @@ public class InvoiceService : IInvoiceService
 
     private static async Task<Dictionary<Guid, T>> GetEach<T>(IEnumerable<Guid> ids, Func<Guid, Task<T>> get)
     {
-        Dictionary<Guid, T> result = [];
+        Dictionary<Guid, T> valuesById = [];
         foreach (Guid id in ids.Distinct())
-            result[id] = await get(id);
+            valuesById[id] = await get(id);
 
-        return result;
+        return valuesById;
     }
 
     public async Task<Guid> Add(InvoiceModel invoiceData)

@@ -17,11 +17,11 @@ public class PagedMappingProfileTest
         var query = new SeriesGetRequest { SellerId = Guid.NewGuid(), Page = 3, PageSize = PageSize.p50 };
 
         //Act
-        var result = response.WithPaging(query, 120, 3);
+        var pagedResponse = response.WithPaging(query, 120, 3);
 
         //Assert
-        result.Should().BeSameAs(response);
-        result.Should().BeEquivalentTo(new SeriesListResponse
+        pagedResponse.Should().BeSameAs(response);
+        pagedResponse.Should().BeEquivalentTo(new SeriesListResponse
         {
             Series = series,
             TotalCount = 120,
@@ -38,9 +38,9 @@ public class PagedMappingProfileTest
         var query = new SeriesGetRequest { Page = 9, PageSize = PageSize.p25 };
 
         //Act
-        var result = response.WithPaging(query, 60, 3);
+        var pagedResponse = response.WithPaging(query, 60, 3);
 
         //Assert
-        result.Page.Should().Be(3);
+        pagedResponse.Page.Should().Be(3);
     }
 }

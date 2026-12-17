@@ -184,10 +184,10 @@ public class PriceToWordsFactoryTest
         IPriceToWords priceToWords = _priceToWordsFactory.GetConverter(language);
 
         //Act
-        string result = priceToWords.Decode(number);
+        string words = priceToWords.Decode(number);
 
         //Assert
-        result.Should().Be(expected);
+        words.Should().Be(expected);
     }
 
     [Theory]

@@ -55,10 +55,10 @@ public class SellerControllerTest
             .ReturnsAsync(seller);
 
         //Act
-        var result = await _sellerController.Get(seller.Id);
+        var actionResult = await _sellerController.Get(seller.Id);
 
         //Assert
-        result.Should().BeOfType<OkObjectResult>()
+        actionResult.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeEquivalentTo(seller.ToResponse());
 
         _sellerServiceMock.Verify(s => s.Get(seller.Id), Times.Once());
@@ -82,10 +82,10 @@ public class SellerControllerTest
             .ReturnsAsync((sellers, 102, 2));
 
         //Act
-        var result = await _sellerController.Get(query);
+        var actionResult = await _sellerController.Get(query);
 
         //Assert
-        result.Should().BeOfType<OkObjectResult>()
+        actionResult.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeEquivalentTo(new SellerListResponse
             {
                 Sellers = sellers.Select(s => s.ToResponse()).ToList(),
@@ -135,10 +135,10 @@ public class SellerControllerTest
             .ReturnsAsync(_seller1Id);
 
         //Act
-        var result = await _sellerController.Add(request);
+        var actionResult = await _sellerController.Add(request);
 
         //Assert
-        result.Should().BeOfType<CreatedAtActionResult>()
+        actionResult.Should().BeOfType<CreatedAtActionResult>()
             .Which.Value.Should().BeEquivalentTo(new AddResponse { Id = _seller1Id });
 
         _validatorAddMock.Verify(v => v.Validate(request), Times.Once());
@@ -162,10 +162,10 @@ public class SellerControllerTest
             .Returns(Task.CompletedTask);
 
         //Act
-        var result = await _sellerController.Update(request);
+        var actionResult = await _sellerController.Update(request);
 
         //Assert
-        result.Should().BeOfType<NoContentResult>();
+        actionResult.Should().BeOfType<NoContentResult>();
 
         _validatorUpdateMock.Verify(v => v.Validate(request), Times.Once());
         _validatorUpdateMock.VerifyNoOtherCalls();
@@ -183,10 +183,10 @@ public class SellerControllerTest
             .Returns(Task.CompletedTask);
 
         //Act
-        var result = await _sellerController.Delete(id);
+        var actionResult = await _sellerController.Delete(id);
 
         //Assert
-        result.Should().BeOfType<NoContentResult>();
+        actionResult.Should().BeOfType<NoContentResult>();
 
         _sellerServiceMock.Verify(s => s.Delete(id), Times.Once());
         _sellerServiceMock.VerifyNoOtherCalls();

@@ -53,7 +53,7 @@ public class DependencyInjectionTests
         var services = new ServiceCollection();
 
         //Act
-        var result = services.AddValidations();
+        var returnedServices = services.AddValidations();
 
         // the validators need AddPdfGenerator's text checker to be resolved
         IServiceCollection resolvable = new ServiceCollection();
@@ -67,7 +67,7 @@ public class DependencyInjectionTests
         //Assert
         using var _ = new AssertionScope();
 
-        result.Should().BeSameAs(services);
+        returnedServices.Should().BeSameAs(services);
         services.Select(d => d.ServiceType).Should().BeEquivalentTo(_expectedRegistrations.Keys,
             "AddValidations should register only the expected validators, each once");
 

@@ -35,10 +35,10 @@ public class SellerServiceTest
         SellerModel expectedResult = seller.ToModel();
 
         //Act
-        SellerModel result = await _sellerService.Get(seller.Id);
+        SellerModel sellerModel = await _sellerService.Get(seller.Id);
 
         //Assert
-        result.Should().BeEquivalentTo(expectedResult);
+        sellerModel.Should().BeEquivalentTo(expectedResult);
 
         _sellerRepositoryMock.Verify(m => m.Get(seller.Id), Times.Once());
     }
@@ -70,10 +70,10 @@ public class SellerServiceTest
                         .ReturnsAsync(seller);
 
         //Act
-        SellerModel result = await _sellerService.GetForUser(seller.Id, seller.UserId);
+        SellerModel sellerModel = await _sellerService.GetForUser(seller.Id, seller.UserId);
 
         //Assert
-        result.Should().BeEquivalentTo(seller.ToModel());
+        sellerModel.Should().BeEquivalentTo(seller.ToModel());
 
         _sellerRepositoryMock.Verify(m => m.Get(seller.Id), Times.Once());
     }
@@ -179,10 +179,10 @@ public class SellerServiceTest
                                  .ReturnsAsync(seller.Id);
 
         //Act
-        Guid result = await _sellerService.Add(seller);
+        Guid addedSellerId = await _sellerService.Add(seller);
 
         //Assert
-        result.Should().Be(seller.Id);
+        addedSellerId.Should().Be(seller.Id);
 
         _sellerRepositoryMock.Verify(m => m.Add(sellerEntity), Times.Once());
     }

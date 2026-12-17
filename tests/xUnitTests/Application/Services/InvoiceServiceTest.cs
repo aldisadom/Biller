@@ -88,17 +88,17 @@ public class InvoiceServiceTest
                 .ReturnsAsync(customer);
 
         //Act
-        InvoiceModelFull result = await _invoiceService.Get(storedInvoice.Id);
+        InvoiceModelFull invoiceModelFull = await _invoiceService.Get(storedInvoice.Id);
 
         //Assert
-        result.Id.Should().Be(storedInvoice.Id);
-        result.SeriesId.Should().Be(storedInvoice.SeriesId);
-        result.SeriesName.Should().Be("WF");
-        result.InvoiceNumber.Should().Be(5);
-        result.Items.Should().BeEquivalentTo(new List<InvoiceItemModel> { new() { ItemId = storedInvoice.Items[0].ItemId, Version = 2, Name = "Iron throne", Price = 10m, Quantity = 2 } });
-        result.User.Should().BeSameAs(user);
-        result.Seller.Should().BeSameAs(seller);
-        result.Customer.Should().BeSameAs(customer);
+        invoiceModelFull.Id.Should().Be(storedInvoice.Id);
+        invoiceModelFull.SeriesId.Should().Be(storedInvoice.SeriesId);
+        invoiceModelFull.SeriesName.Should().Be("WF");
+        invoiceModelFull.InvoiceNumber.Should().Be(5);
+        invoiceModelFull.Items.Should().BeEquivalentTo(new List<InvoiceItemModel> { new() { ItemId = storedInvoice.Items[0].ItemId, Version = 2, Name = "Iron throne", Price = 10m, Quantity = 2 } });
+        invoiceModelFull.User.Should().BeSameAs(user);
+        invoiceModelFull.Seller.Should().BeSameAs(seller);
+        invoiceModelFull.Customer.Should().BeSameAs(customer);
 
         _invoiceDataRepositoryMock.Verify(m => m.Get(storedInvoice.Id), Times.Once());
         _userServiceMock.Verify(m => m.Get(user.Id), Times.Once());
@@ -403,10 +403,10 @@ public class InvoiceServiceTest
                                  .ReturnsAsync(newId);
 
         //Act
-        Guid result = await _invoiceService.Add(invoiceData);
+        Guid addedInvoiceId = await _invoiceService.Add(invoiceData);
 
         //Assert
-        result.Should().Be(newId);
+        addedInvoiceId.Should().Be(newId);
 
         _userServiceMock.Verify(m => m.Get(user.Id), Times.Once());
         _sellerServiceMock.Verify(m => m.GetForUser(seller.Id, user.Id), Times.Once());
@@ -833,10 +833,10 @@ public class InvoiceServiceTest
         _invoiceDataRepositoryMock.Setup(m => m.MarkOverdue(midnight)).ReturnsAsync(3);
 
         //Act
-        int result = await _invoiceService.MarkOverdue(today);
+        int markedCount = await _invoiceService.MarkOverdue(today);
 
         //Assert
-        result.Should().Be(3);
+        markedCount.Should().Be(3);
         _invoiceDataRepositoryMock.Verify(m => m.MarkOverdue(midnight), Times.Once());
     }
 }

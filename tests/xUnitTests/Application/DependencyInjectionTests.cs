@@ -71,14 +71,14 @@ public class DependencyInjectionTests
         var services = new ServiceCollection();
 
         //Act
-        var result = services.AddInfrastructure(_dbConnectionString);
+        var returnedServices = services.AddInfrastructure(_dbConnectionString);
         using var serviceProvider = services.BuildServiceProvider();
         using var scope = serviceProvider.CreateScope();
 
         //Assert
         using var _ = new AssertionScope();
 
-        result.Should().BeSameAs(services);
+        returnedServices.Should().BeSameAs(services);
         AssertRegistrations(services, scope.ServiceProvider, _expectedInfrastructureRegistrations);
     }
 
@@ -112,10 +112,10 @@ public class DependencyInjectionTests
     public void WithoutGssEncryption_GivenConnectionString_ReturnsExpectedMode(string connectionString, GssEncryptionMode expected)
     {
         //Act
-        string result = global::Infrastructure.DependencyInjection.WithoutGssEncryption(connectionString);
+        string connectionStringWithoutGss = global::Infrastructure.DependencyInjection.WithoutGssEncryption(connectionString);
 
         //Assert
-        new NpgsqlConnectionStringBuilder(result).GssEncryptionMode.Should().Be(expected);
+        new NpgsqlConnectionStringBuilder(connectionStringWithoutGss).GssEncryptionMode.Should().Be(expected);
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public class DependencyInjectionTests
         var services = new ServiceCollection();
 
         //Act
-        var result = services.AddApplication();
+        var returnedServices = services.AddApplication();
 
         // the services need the password options, the repositories and AddPdfGenerator's text checker to be resolved
         IServiceCollection resolvable = new ServiceCollection();
@@ -141,7 +141,7 @@ public class DependencyInjectionTests
         //Assert
         using var _ = new AssertionScope();
 
-        result.Should().BeSameAs(services);
+        returnedServices.Should().BeSameAs(services);
         AssertRegistrations(services, scope.ServiceProvider, _expectedApplicationRegistrations);
     }
 
@@ -159,12 +159,12 @@ public class DependencyInjectionTests
         });
 
         //Act
-        var result = services.AddPdfGenerator(fontSettings);
+        var returnedServices = services.AddPdfGenerator(fontSettings);
 
         //Assert
         using var _ = new AssertionScope();
 
-        result.Should().BeSameAs(services);
+        returnedServices.Should().BeSameAs(services);
         services.Should().ContainSingle(d => d.ServiceType == typeof(IDocumentTextChecker))
             .Which.Lifetime.Should().Be(ServiceLifetime.Singleton, "the font's characters are read once, at startup");
         // AddPdfGenerator is the only place the test process registers fonts (InvoiceDocumentFactoryTest

@@ -61,10 +61,10 @@ public class ItemControllerTest
             .ReturnsAsync(item);
 
         //Act
-        var result = await _itemController.Get(item.Id);
+        var actionResult = await _itemController.Get(item.Id);
 
         //Assert
-        result.Should().BeOfType<OkObjectResult>()
+        actionResult.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeEquivalentTo(item.ToResponse());
 
         _itemServiceMock.Verify(s => s.Get(item.Id, null), Times.Once());
@@ -88,10 +88,10 @@ public class ItemControllerTest
             .ReturnsAsync(item);
 
         //Act
-        var result = await _itemController.Get(item.Id, 2);
+        var actionResult = await _itemController.Get(item.Id, 2);
 
         //Assert
-        result.Should().BeOfType<OkObjectResult>()
+        actionResult.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeEquivalentTo(item.ToResponse());
 
         _itemServiceMock.Verify(s => s.Get(item.Id, 2), Times.Once());
@@ -125,10 +125,10 @@ public class ItemControllerTest
         };
 
         //Act
-        var result = await _itemController.GetVersions(_item1Id, customerId);
+        var actionResult = await _itemController.GetVersions(_item1Id, customerId);
 
         //Assert
-        result.Should().BeOfType<OkObjectResult>()
+        actionResult.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeEquivalentTo(expected);
 
         _itemServiceMock.Verify(s => s.GetVersions(_item1Id, customerId), Times.Once());
@@ -152,10 +152,10 @@ public class ItemControllerTest
             .ReturnsAsync((items, 102, 2));
 
         //Act
-        var result = await _itemController.Get(query);
+        var actionResult = await _itemController.Get(query);
 
         //Assert
-        result.Should().BeOfType<OkObjectResult>()
+        actionResult.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeEquivalentTo(new ItemListResponse
             {
                 Items = items.Select(i => i.ToResponse()).ToList(),
@@ -205,10 +205,10 @@ public class ItemControllerTest
             .ReturnsAsync(_item1Id);
 
         //Act
-        var result = await _itemController.Add(request);
+        var actionResult = await _itemController.Add(request);
 
         //Assert
-        result.Should().BeOfType<CreatedAtActionResult>()
+        actionResult.Should().BeOfType<CreatedAtActionResult>()
             .Which.Value.Should().BeEquivalentTo(new AddResponse { Id = _item1Id });
 
         _validatorAddMock.Verify(v => v.Validate(request), Times.Once());
@@ -232,10 +232,10 @@ public class ItemControllerTest
             .Returns(Task.CompletedTask);
 
         //Act
-        var result = await _itemController.Update(request);
+        var actionResult = await _itemController.Update(request);
 
         //Assert
-        result.Should().BeOfType<NoContentResult>();
+        actionResult.Should().BeOfType<NoContentResult>();
 
         _validatorUpdateMock.Verify(v => v.Validate(request), Times.Once());
         _validatorUpdateMock.VerifyNoOtherCalls();
@@ -258,10 +258,10 @@ public class ItemControllerTest
             .Returns(Task.CompletedTask);
 
         //Act
-        var result = await _itemController.SetCustomer(_item1Id, _customerId, request);
+        var actionResult = await _itemController.SetCustomer(_item1Id, _customerId, request);
 
         //Assert
-        result.Should().BeOfType<NoContentResult>();
+        actionResult.Should().BeOfType<NoContentResult>();
 
         _validatorCustomerMock.Verify(v => v.Validate(request), Times.Once());
         _validatorCustomerMock.VerifyNoOtherCalls();
@@ -297,10 +297,10 @@ public class ItemControllerTest
             .Returns(Task.CompletedTask);
 
         //Act
-        var result = await _itemController.RemoveCustomer(_item1Id, _customerId);
+        var actionResult = await _itemController.RemoveCustomer(_item1Id, _customerId);
 
         //Assert
-        result.Should().BeOfType<NoContentResult>();
+        actionResult.Should().BeOfType<NoContentResult>();
 
         _itemServiceMock.Verify(s => s.RemoveCustomer(_item1Id, _customerId), Times.Once());
         _itemServiceMock.VerifyNoOtherCalls();
@@ -316,10 +316,10 @@ public class ItemControllerTest
             .Returns(Task.CompletedTask);
 
         //Act
-        var result = await _itemController.Delete(id);
+        var actionResult = await _itemController.Delete(id);
 
         //Assert
-        result.Should().BeOfType<NoContentResult>();
+        actionResult.Should().BeOfType<NoContentResult>();
 
         _itemServiceMock.Verify(s => s.Delete(id), Times.Once());
         _itemServiceMock.VerifyNoOtherCalls();

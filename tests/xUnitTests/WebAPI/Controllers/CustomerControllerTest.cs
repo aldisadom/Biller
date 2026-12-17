@@ -55,10 +55,10 @@ public class CustomerControllerTest
             .ReturnsAsync(customer);
 
         //Act
-        var result = await _customerController.Get(customer.Id);
+        var actionResult = await _customerController.Get(customer.Id);
 
         //Assert
-        result.Should().BeOfType<OkObjectResult>()
+        actionResult.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeEquivalentTo(customer.ToResponse());
 
         _customerServiceMock.Verify(s => s.Get(customer.Id), Times.Once());
@@ -82,10 +82,10 @@ public class CustomerControllerTest
             .ReturnsAsync((customers, 102, 2));
 
         //Act
-        var result = await _customerController.Get(query);
+        var actionResult = await _customerController.Get(query);
 
         //Assert
-        result.Should().BeOfType<OkObjectResult>()
+        actionResult.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeEquivalentTo(new CustomerListResponse
             {
                 Customers = customers.Select(c => c.ToResponse()).ToList(),
@@ -135,10 +135,10 @@ public class CustomerControllerTest
             .ReturnsAsync(_customer1Id);
 
         //Act
-        var result = await _customerController.Add(request);
+        var actionResult = await _customerController.Add(request);
 
         //Assert
-        result.Should().BeOfType<CreatedAtActionResult>()
+        actionResult.Should().BeOfType<CreatedAtActionResult>()
             .Which.Value.Should().BeEquivalentTo(new AddResponse { Id = _customer1Id });
 
         _validatorAddMock.Verify(v => v.Validate(request), Times.Once());
@@ -162,10 +162,10 @@ public class CustomerControllerTest
             .Returns(Task.CompletedTask);
 
         //Act
-        var result = await _customerController.Update(request);
+        var actionResult = await _customerController.Update(request);
 
         //Assert
-        result.Should().BeOfType<NoContentResult>();
+        actionResult.Should().BeOfType<NoContentResult>();
 
         _validatorUpdateMock.Verify(v => v.Validate(request), Times.Once());
         _validatorUpdateMock.VerifyNoOtherCalls();
@@ -183,10 +183,10 @@ public class CustomerControllerTest
             .Returns(Task.CompletedTask);
 
         //Act
-        var result = await _customerController.Delete(id);
+        var actionResult = await _customerController.Delete(id);
 
         //Assert
-        result.Should().BeOfType<NoContentResult>();
+        actionResult.Should().BeOfType<NoContentResult>();
 
         _customerServiceMock.Verify(s => s.Delete(id), Times.Once());
         _customerServiceMock.VerifyNoOtherCalls();

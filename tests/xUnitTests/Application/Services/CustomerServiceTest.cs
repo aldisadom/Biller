@@ -38,10 +38,10 @@ public class CustomerServiceTest
         CustomerModel expectedResult = new() { Id = customer.Id };
 
         //Act
-        CustomerModel result = await _customerService.Get(customer.Id);
+        CustomerModel customerModel = await _customerService.Get(customer.Id);
 
         //Assert
-        result.Should().BeEquivalentTo(expectedResult);
+        customerModel.Should().BeEquivalentTo(expectedResult);
 
         _customerRepositoryMock.Verify(m => m.Get(customer.Id), Times.Once());
     }
@@ -75,10 +75,10 @@ public class CustomerServiceTest
         CustomerModel expectedResult = new() { Id = customer.Id, SellerId = customer.SellerId };
 
         //Act
-        CustomerModel result = await _customerService.GetForSeller(customer.Id, customer.SellerId);
+        CustomerModel customerModel = await _customerService.GetForSeller(customer.Id, customer.SellerId);
 
         //Assert
-        result.Should().BeEquivalentTo(expectedResult);
+        customerModel.Should().BeEquivalentTo(expectedResult);
 
         _customerRepositoryMock.Verify(m => m.Get(customer.Id), Times.Once());
     }
@@ -187,10 +187,10 @@ public class CustomerServiceTest
                                  .ReturnsAsync(customer.Id);
 
         //Act
-        Guid result = await _customerService.Add(customer);
+        Guid addedCustomerId = await _customerService.Add(customer);
 
         //Assert
-        result.Should().Be(customer.Id);
+        addedCustomerId.Should().Be(customer.Id);
 
         _seriesServiceMock.Verify(m => m.GetForSeller(customer.SeriesId, customer.SellerId), Times.Once());
         _customerRepositoryMock.Verify(m => m.Add(customerEntity), Times.Once());

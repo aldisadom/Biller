@@ -88,10 +88,10 @@ public class InvoiceOverdueJobTest
         SetupLog(LogLevel.Information);
 
         //Act
-        bool result = await _job.RunOnce(_today);
+        bool succeeded = await _job.RunOnce(_today);
 
         //Assert
-        result.Should().BeTrue();
+        succeeded.Should().BeTrue();
         VerifyRuns(1);
         _invoiceServiceMock.Verify(s => s.MarkOverdue(_today), Times.Once());
         _loggerMock.Verify(l => l.Log(LogLevel.Information, It.IsAny<EventId>(),
@@ -110,10 +110,10 @@ public class InvoiceOverdueJobTest
         SetupLog(LogLevel.Error, error);
 
         //Act
-        bool result = await _job.RunOnce(_today);
+        bool succeeded = await _job.RunOnce(_today);
 
         //Assert
-        result.Should().BeFalse();
+        succeeded.Should().BeFalse();
         VerifyRuns(1);
         _invoiceServiceMock.Verify(s => s.MarkOverdue(_today), Times.Once());
         VerifyLog(LogLevel.Error, error, 1);

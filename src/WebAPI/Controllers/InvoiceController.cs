@@ -61,9 +61,9 @@ public class InvoiceController : ControllerBase
     {
         InvoiceModelFull invoice = await _invoiceService.Get(id);
 
-        InvoiceResponse result = invoice.ToResponse();
+        InvoiceResponse invoiceResponse = invoice.ToResponse();
 
-        return Ok(result);
+        return Ok(invoiceResponse);
     }
 
     /// <summary>
@@ -81,12 +81,12 @@ public class InvoiceController : ControllerBase
 
         var (invoices, totalCount, page) = await _invoiceService.Get(query);
 
-        InvoiceListResponse result = new InvoiceListResponse
+        InvoiceListResponse invoiceListResponse = new InvoiceListResponse
         {
             Invoices = invoices.Select(i => i.ToResponse()).ToList()
         }.WithPaging(query, totalCount, page);
 
-        return Ok(result);
+        return Ok(invoiceListResponse);
     }
 
     /// <summary>
@@ -101,11 +101,11 @@ public class InvoiceController : ControllerBase
         _validatorAdd.CheckValidation(invoiceDataRequest);
         InvoiceModel invoiceData = invoiceDataRequest.ToModel();
 
-        AddResponse result = new()
+        AddResponse addResponse = new()
         {
             Id = await _invoiceService.Add(invoiceData),
         };
-        return CreatedAtAction(nameof(Add), result);
+        return CreatedAtAction(nameof(Add), addResponse);
     }
 
     /// <summary>

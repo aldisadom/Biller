@@ -66,10 +66,10 @@ public class InvoiceControllerTest
             .ReturnsAsync(invoice);
 
         //Act
-        var result = await _invoiceController.Get(invoice.Id);
+        var actionResult = await _invoiceController.Get(invoice.Id);
 
         //Assert
-        result.Should().BeOfType<OkObjectResult>()
+        actionResult.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeEquivalentTo(invoice.ToResponse());
 
         _invoiceServiceMock.Verify(s => s.Get(invoice.Id), Times.Once());
@@ -89,10 +89,10 @@ public class InvoiceControllerTest
             .ReturnsAsync((invoices, 102, 2));
 
         //Act
-        var result = await _invoiceController.Get(query);
+        var actionResult = await _invoiceController.Get(query);
 
         //Assert
-        result.Should().BeOfType<OkObjectResult>()
+        actionResult.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeEquivalentTo(new InvoiceListResponse
             {
                 Invoices = invoices.Select(i => i.ToResponse()).ToList(),
@@ -148,10 +148,10 @@ public class InvoiceControllerTest
             .ReturnsAsync(newId);
 
         //Act
-        var result = await _invoiceController.Add(request);
+        var actionResult = await _invoiceController.Add(request);
 
         //Assert
-        result.Should().BeOfType<CreatedAtActionResult>()
+        actionResult.Should().BeOfType<CreatedAtActionResult>()
             .Which.Value.Should().BeEquivalentTo(new AddResponse { Id = newId });
 
         _validatorAddMock.Verify(v => v.Validate(request), Times.Once());
@@ -183,10 +183,10 @@ public class InvoiceControllerTest
             .Returns(Task.CompletedTask);
 
         //Act
-        var result = await _invoiceController.Update(request);
+        var actionResult = await _invoiceController.Update(request);
 
         //Assert
-        result.Should().BeOfType<NoContentResult>();
+        actionResult.Should().BeOfType<NoContentResult>();
 
         _validatorUpdateMock.Verify(v => v.Validate(request), Times.Once());
         _validatorUpdateMock.VerifyNoOtherCalls();
@@ -211,10 +211,10 @@ public class InvoiceControllerTest
             .Returns(Task.CompletedTask);
 
         //Act
-        var result = await _invoiceController.UpdateStatus(request);
+        var actionResult = await _invoiceController.UpdateStatus(request);
 
         //Assert
-        result.Should().BeOfType<NoContentResult>();
+        actionResult.Should().BeOfType<NoContentResult>();
 
         _invoiceServiceMock.Verify(s => s.UpdateStatus(request), Times.Once());
         _invoiceServiceMock.VerifyNoOtherCalls();
@@ -230,10 +230,10 @@ public class InvoiceControllerTest
             .Returns(Task.CompletedTask);
 
         //Act
-        var result = await _invoiceController.Delete(id);
+        var actionResult = await _invoiceController.Delete(id);
 
         //Assert
-        result.Should().BeOfType<NoContentResult>();
+        actionResult.Should().BeOfType<NoContentResult>();
 
         _invoiceServiceMock.Verify(s => s.Delete(id), Times.Once());
         _invoiceServiceMock.VerifyNoOtherCalls();
@@ -258,10 +258,10 @@ public class InvoiceControllerTest
             .ReturnsAsync((memoryStream, fileName));
 
         //Act
-        var result = await _invoiceController.GeneratePDF(request);
+        var actionResult = await _invoiceController.GeneratePDF(request);
 
         //Assert
-        result.Should().BeOfType<FileStreamResult>()
+        actionResult.Should().BeOfType<FileStreamResult>()
             .Which.ContentType.Should().Be("application/pdf");
 
         _validatorGenerateMock.Verify(v => v.Validate(request), Times.Once());

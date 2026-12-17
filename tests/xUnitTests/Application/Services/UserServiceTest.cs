@@ -43,10 +43,10 @@ public class UserServiceTest
         UserModel userModel = user.ToModel();
 
         //Act
-        string result = await _userService.Login(userModel);
+        string token = await _userService.Login(userModel);
 
         //Assert
-        result.Should().BeEquivalentTo(expectedResult);
+        token.Should().BeEquivalentTo(expectedResult);
 
         _userRepositoryMock.Verify(m => m.Get(user.Email), Times.Once());
         _passwordEncryptionServiceMock.Verify(m => m.Encrypt(user.Password, user.Salt), Times.Once());
@@ -107,10 +107,10 @@ public class UserServiceTest
         UserModel expectedResult = user.ToModel();
 
         //Act
-        UserModel result = await _userService.Get(user.Id);
+        UserModel returnedUser = await _userService.Get(user.Id);
 
         //Assert
-        result.Should().BeEquivalentTo(expectedResult);
+        returnedUser.Should().BeEquivalentTo(expectedResult);
 
         _userRepositoryMock.Verify(m => m.Get(user.Id), Times.Once());
     }
@@ -196,10 +196,10 @@ public class UserServiceTest
                                 .Returns((user.Password, " "));
 
         //Act
-        Guid result = await _userService.Add(user);
+        Guid addedUserId = await _userService.Add(user);
 
         //Assert
-        result.Should().Be(user.Id);
+        addedUserId.Should().Be(user.Id);
 
         _userRepositoryMock.Verify(m => m.Add(userEntity), Times.Once());
         _passwordEncryptionServiceMock.Verify(m => m.Encrypt(user.Password, null), Times.Once());

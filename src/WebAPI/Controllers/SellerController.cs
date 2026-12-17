@@ -59,9 +59,9 @@ public class SellerController : ControllerBase
     {
         SellerModel seller = await _sellerService.Get(id);
 
-        SellerResponse result = seller.ToResponse();
+        SellerResponse sellerResponse = seller.ToResponse();
 
-        return Ok(result);
+        return Ok(sellerResponse);
     }
 
     /// <summary>
@@ -79,12 +79,12 @@ public class SellerController : ControllerBase
 
         var (sellers, totalCount, page) = await _sellerService.Get(query);
 
-        SellerListResponse result = new SellerListResponse
+        SellerListResponse sellerListResponse = new SellerListResponse
         {
             Sellers = sellers.Select(s => s.ToResponse()).ToList()
         }.WithPaging(query, totalCount, page);
 
-        return Ok(result);
+        return Ok(sellerListResponse);
     }
 
     /// <summary>
@@ -101,11 +101,11 @@ public class SellerController : ControllerBase
 
         SellerModel sellerModel = seller.ToModel();
 
-        AddResponse result = new()
+        AddResponse addResponse = new()
         {
             Id = await _sellerService.Add(sellerModel),
         };
-        return CreatedAtAction(nameof(Add), result);
+        return CreatedAtAction(nameof(Add), addResponse);
     }
 
     /// <summary>

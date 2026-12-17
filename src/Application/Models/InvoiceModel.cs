@@ -19,7 +19,7 @@ public record InvoiceModel
 
     public decimal CalculateTotal()
     {
-        return Items.Sum(item => item.CalculateTotal());
+        return Items.Sum(invoiceItem => invoiceItem.CalculateTotal());
     }
 
     public string GenerateFileLocation()

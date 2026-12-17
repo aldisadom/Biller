@@ -16,11 +16,11 @@ public class InvoiceGenerateValidatorTest
         var request = new InvoiceGenerateRequest { Id = Guid.Empty };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(request.Id));
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.Id));
     }
 
     [Theory]
@@ -34,10 +34,10 @@ public class InvoiceGenerateValidatorTest
         var request = new InvoiceGenerateRequest { Id = Guid.NewGuid(), LanguageCode = languageCode, DocumentType = documentType };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 
     [Fact]
@@ -47,11 +47,11 @@ public class InvoiceGenerateValidatorTest
         var request = new InvoiceGenerateRequest { Id = Guid.NewGuid(), LanguageCode = (Language)999 };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(request.LanguageCode));
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.LanguageCode));
     }
 
     [Fact]
@@ -61,10 +61,10 @@ public class InvoiceGenerateValidatorTest
         var request = new InvoiceGenerateRequest { Id = Guid.NewGuid(), DocumentType = (DocumentType)999 };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(request.DocumentType));
+        validationResult.IsValid.Should().BeFalse();
+        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.DocumentType));
     }
 }

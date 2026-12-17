@@ -16,10 +16,10 @@ public class CustomerGetValidatorTest
         var request = new CustomerGetRequest();
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
         _validator.Should().BeAssignableTo<PagedRequestValidator<CustomerGetRequest>>();
     }
 
@@ -30,10 +30,10 @@ public class CustomerGetValidatorTest
         var request = new CustomerGetRequest { SellerId = Guid.NewGuid() };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 
     [Fact]
@@ -43,10 +43,10 @@ public class CustomerGetValidatorTest
         var request = new CustomerGetRequest { SellerId = Guid.Empty };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.Errors.Should().ContainSingle(e => e.PropertyName == nameof(request.SellerId))
+        validationResult.Errors.Should().ContainSingle(e => e.PropertyName == nameof(request.SellerId))
             .Which.ErrorMessage.Should().Be("Please specify valid seller Id");
     }
 }

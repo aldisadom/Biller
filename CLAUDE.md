@@ -65,6 +65,59 @@ sellers, customers and items; runs in docker compose on a small Linux PC.
   CI gate line shows other numbers, set the minimums this branch raised from CI's numbers instead.
   Never go below master's minimums.
 
+## Writing code
+Write code that a simplification pass would leave as it is. Clear beats short.
+- Reuse first. Before writing a helper, query, check or mapping, look for one in this repo (the
+  same layer of an existing feature), in .NET and in the framework, and use it. Don't hand-build
+  what the framework or the database already guarantees.
+- The smallest change that does the task: no type, layer, interface, option, parameter or wrapper
+  it doesn't need, and no helper with one caller unless it names a concept. Change only the code
+  the task touches; name other improvements in the reply instead of making them.
+- Reuse before copying: when a method or record already does the job, use it instead of adding a
+  near-copy with small differences or a `bool` that switches behaviour. A new resource is not a
+  near-copy: it mirrors the Item feature layer by layer (Conventions) and uses the shared paging
+  pieces (`QueryPage`, `PagedRequestValidator`, `WithPaging`) instead of adding a new shared base.
+- No duplicate state: inside a class or page, don't keep a field that only mirrors another one
+  (a flag next to the value it tests, a count next to its list); compute it where it's used.
+  A new column, table or saved copy is a design decision: add one only when the plan or this
+  file says so.
+- Flat control flow: guard clauses and early returns, at most two levels of nesting, no nested
+  ternaries (a `switch` expression or `if`/`else` instead). Readable steps over dense one-liners.
+- The codebase's words: name a value after its type and the domain (`invoiceEntities`, `Sellers`,
+  "version"), not after the conversation or the task. No generic name for a value of a known type:
+  an invoice item is `invoiceItem`, never `item`; no `result` or `data`. A generic name stays only
+  where the type is generic (`QueryPage<T>` returns `Items`); a lambda parameter may be one or two
+  letters (`i`, `ii`). Rename existing names only in code the task changes.
+- Types, not strings: the existing enums and constants and `nameof`, not raw strings or magic numbers.
+  In tests an expected message or number never comes from the constant the code uses: write the
+  spec's literal, or take it from the request or the test's own data.
+- One job per method and class, in the place this file says it goes.
+- Fetch what a request needs in one call: filter, page and join where the data is (SQL, the API).
+  No call per row, no loading a list to find one row. Don't add checks the operation already makes
+  (a constraint, an affected-row count, the API's 404) beyond what the existing features do.
+- Async all the way: `await`, never `.Result` or `.Wait()`.
+- An error never stops the application. Throw, and let the exception reach the code that handles
+  it: in the API the error middleware (`ErrorChecking`), which logs it and answers with the right
+  status code and message; in a background job its loop, which logs it and carries on; in the front
+  end the error boundary, which logs it and shows a message. Add no other `catch` that only logs,
+  rethrows or returns a default. A `catch` that turns an exception into a check's answer is fine
+  (`EmailValidator` returns false, so the request gets 400), and so is one that logs the error of a
+  call a newer call replaced and drops it (`Customers_add.razor`).
+- In scripts and makefiles every failure is either fatal or handled where it happens. A command
+  whose result later steps need stops the run (`&&`, `|| exit 1`). A command allowed to fail says
+  so: it is a condition (`if`, `&&`, `||`), or it has `|| <fallback>` that warns when the run goes
+  on with older data (`sync-repos.sh`: "fetch failed, using the last fetched state"). No pipe or
+  `$(...)` hides any other failure.
+- No dead code: remove the usings, parameters, methods and files the change left unused (search the
+  repo first), and leave no commented-out code. A public type or member of BillerContracts is its
+  API, used by the other repos: removing, renaming or reshaping one is a breaking change (a major
+  version, BillerContracts' Conventions), never a cleanup; name it in the reply instead.
+- Comments, where this file allows them, say why, never what the code already says, and carry no
+  history ("changed in BIL-x"): git has it. XML docs where the project requires them.
+- Never simplify away a safety check (validation, ownership, a data-loss guard), and never loosen an
+  assert, skip a test or weaken a type to make code pass.
+- Before calling code done, read the diff once as a reviewer with these rules and fix what it finds.
+
 ## Non-goals
 - No ORM.
 - No AutoMapper or any other mapping library, in any Biller repo. Map with hand-written extension methods.

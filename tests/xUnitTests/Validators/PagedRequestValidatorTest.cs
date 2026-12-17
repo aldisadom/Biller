@@ -20,10 +20,10 @@ public class PagedRequestValidatorTest
         var request = new TestPagedRequest();
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 
     [Theory]
@@ -39,10 +39,10 @@ public class PagedRequestValidatorTest
         var request = new TestPagedRequest { Page = page, PageSize = PageSize.p50 };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.IsValid.Should().BeTrue();
+        validationResult.IsValid.Should().BeTrue();
     }
 
     [Fact]
@@ -52,10 +52,10 @@ public class PagedRequestValidatorTest
         var request = new TestPagedRequest { PageSize = (PageSize)7 };
 
         //Act
-        var result = _validator.Validate(request);
+        var validationResult = _validator.Validate(request);
 
         //Assert
-        result.Errors.Should().ContainSingle(e => e.PropertyName == nameof(request.PageSize))
+        validationResult.Errors.Should().ContainSingle(e => e.PropertyName == nameof(request.PageSize))
             .Which.ErrorMessage.Should().Be("Please specify valid page size");
     }
 }

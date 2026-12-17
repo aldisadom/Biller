@@ -53,11 +53,11 @@ public class ItemServiceTest
         ItemModel expectedResult = item.ToModel();
 
         //Act
-        ItemModel result = await _itemService.Get(item.Id, null);
+        ItemModel itemModel = await _itemService.Get(item.Id, null);
 
         //Assert
-        result.Should().BeEquivalentTo(expectedResult);
-        result.Customers.Select(c => c.Price).Should().Equal(45m, 50m);
+        itemModel.Should().BeEquivalentTo(expectedResult);
+        itemModel.Customers.Select(c => c.Price).Should().Equal(45m, 50m);
 
         _itemRepositoryMock.Verify(m => m.Get(item.Id, null), Times.Once());
     }
@@ -89,10 +89,10 @@ public class ItemServiceTest
                         .ReturnsAsync(item);
 
         //Act
-        ItemModel result = await _itemService.Get(item.Id, 2);
+        ItemModel itemModel = await _itemService.Get(item.Id, 2);
 
         //Assert
-        result.Should().BeEquivalentTo(item.ToModel());
+        itemModel.Should().BeEquivalentTo(item.ToModel());
 
         _itemRepositoryMock.Verify(m => m.Get(item.Id, 2), Times.Once());
     }
@@ -132,11 +132,11 @@ public class ItemServiceTest
                         .ReturnsAsync(versions);
 
         //Act
-        var result = await _itemService.GetVersions(id, customerId);
+        var itemVersions = await _itemService.GetVersions(id, customerId);
 
         //Assert
-        result.Select(v => v.Version).Should().Equal(1, 2);
-        result.Select(v => v.Price).Should().Equal(50m, 45m);
+        itemVersions.Select(v => v.Version).Should().Equal(1, 2);
+        itemVersions.Select(v => v.Price).Should().Equal(50m, 45m);
 
         _itemRepositoryMock.Verify(m => m.GetVersions(id, customerId), Times.Once());
     }
@@ -484,10 +484,10 @@ public class ItemServiceTest
                                  .ReturnsAsync(newId);
 
         //Act
-        Guid result = await _itemService.Add(item);
+        Guid addedItemId = await _itemService.Add(item);
 
         //Assert
-        result.Should().Be(newId);
+        addedItemId.Should().Be(newId);
 
         _itemRepositoryMock.Verify(m => m.Add(SameAs(expectedEntity)), Times.Once());
     }

@@ -64,12 +64,12 @@ public class InvoiceDocumentFactoryTest
             .Returns("twenty");
 
         //Act
-        MemoryStream result = _invoiceDocumentFactory.GeneratePdf(documentType, languageCode, invoice);
+        MemoryStream pdfStream = _invoiceDocumentFactory.GeneratePdf(documentType, languageCode, invoice);
 
         //Assert
-        result.Position.Should().Be(0);
+        pdfStream.Position.Should().Be(0);
         byte[] header = new byte[5];
-        result.Read(header, 0, header.Length);
+        pdfStream.Read(header, 0, header.Length);
         header.Should().Equal("%PDF-"u8.ToArray());
 
         _priceToWordsFactoryMock.Verify(m => m.GetConverter(languageCode), Times.Once());
@@ -101,10 +101,10 @@ public class InvoiceDocumentFactoryTest
             .Returns("dvidešimt");
 
         //Act
-        MemoryStream result = _invoiceDocumentFactory.GeneratePdf(documentType, languageCode, invoice);
+        MemoryStream pdfStream = _invoiceDocumentFactory.GeneratePdf(documentType, languageCode, invoice);
 
         //Assert
-        result.Length.Should().BeGreaterThan(0);
+        pdfStream.Length.Should().BeGreaterThan(0);
 
         _priceToWordsFactoryMock.Verify(m => m.GetConverter(languageCode), Times.Once());
         _priceToWordsMock.Verify(m => m.Decode(20m), Times.Once());

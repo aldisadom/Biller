@@ -81,9 +81,9 @@ public class SeriesRepository : ISeriesRepository
                         FROM series
                         WHERE id=@Id";
 
-        SeriesUpdateResult? result = await _dbConnection.QuerySingleOrDefaultAsync<SeriesUpdateResult>(sql, series);
+        SeriesUpdateResult? seriesUpdate = await _dbConnection.QuerySingleOrDefaultAsync<SeriesUpdateResult>(sql, series);
 
-        return result is null ? null : (result.Updated, result.MaxInvoiceNumber);
+        return seriesUpdate is null ? null : (seriesUpdate.Updated, seriesUpdate.MaxInvoiceNumber);
     }
 
     private sealed class SeriesUpdateResult

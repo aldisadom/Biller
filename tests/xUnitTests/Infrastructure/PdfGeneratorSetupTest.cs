@@ -28,10 +28,10 @@ public class PdfGeneratorSetupTest
     public void Apply_GivenCalibri_ReturnsCheckerForItsCharacters(string text, string[] expectedMissing)
     {
         //Act
-        IDocumentTextChecker result = PdfGeneratorSetup.Apply(CalibriSettings(), InvoiceDocumentFont.Family);
+        IDocumentTextChecker textChecker = PdfGeneratorSetup.Apply(CalibriSettings(), InvoiceDocumentFont.Family);
 
         //Assert
-        result.MissingCharacters(text).Should().Equal(expectedMissing);
+        textChecker.MissingCharacters(text).Should().Equal(expectedMissing);
     }
 
     // The rule may reject more than QuestPDF does, never less: whatever the checker lets through

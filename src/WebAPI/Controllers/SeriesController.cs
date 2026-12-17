@@ -59,9 +59,9 @@ public class SeriesController : ControllerBase
     {
         SeriesModel series = await _seriesService.Get(id);
 
-        SeriesResponse result = series.ToResponse();
+        SeriesResponse seriesResponse = series.ToResponse();
 
-        return Ok(result);
+        return Ok(seriesResponse);
     }
 
     /// <summary>
@@ -79,12 +79,12 @@ public class SeriesController : ControllerBase
 
         var (series, totalCount, page) = await _seriesService.Get(query);
 
-        SeriesListResponse result = new SeriesListResponse
+        SeriesListResponse seriesListResponse = new SeriesListResponse
         {
             Series = series.Select(s => s.ToResponse()).ToList()
         }.WithPaging(query, totalCount, page);
 
-        return Ok(result);
+        return Ok(seriesListResponse);
     }
 
     /// <summary>
@@ -102,11 +102,11 @@ public class SeriesController : ControllerBase
         _validatorAdd.CheckValidation(series);
         SeriesModel seriesModel = series.ToModel();
 
-        AddResponse result = new()
+        AddResponse addResponse = new()
         {
             Id = await _seriesService.Add(seriesModel),
         };
-        return CreatedAtAction(nameof(Add), result);
+        return CreatedAtAction(nameof(Add), addResponse);
     }
 
     /// <summary>
