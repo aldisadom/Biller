@@ -5,6 +5,10 @@ Findings of `/simplify` on the whole Biller repo (2026-12-16). Part 3 of 3, bran
 database round trips): `simplify-2-bug-and-queries`. Each item changes behaviour or a design
 choice: decide first.
 
+- [ ] S6 `InvoiceService.Update:107-110`: drop the 4 field copies (status, series id and name,
+      number) the repository never reads. Moved from part 1: `InvoiceServiceTest.cs:573` pins
+      that the stored values reach the repository, so dropping them loosens that assert and the
+      guard that keeps an invoice's series and number if `InvoiceRepository.Update` ever writes them.
 - [ ] S17 Series delete/add: rely on the FK and unique constraint instead of `IsInUse` and
       `CheckNameIsFree` (less specific messages; update `docs/api-restrictions.md`).
 - [ ] S18 `NullReferenceException` answered 500, not 404.
