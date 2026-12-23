@@ -21,6 +21,6 @@ update and delete also gets 404 for an id that doesn't exist.
 | `PUT /items/{id}/customers/{customerId}` | 400 when the customer isn't the item's seller's, already has an override at the current version, or has an invoice on the current version (both setting and removing the override) |
 | `DELETE /items/{id}/customers/{customerId}` | 400 while any invoice of the customer uses the item, at any version |
 | `DELETE /items/{id}` | 400 while any invoice uses the item |
-| `POST /invoices` | 404 when the user doesn't exist; 400 when the seller isn't the user's, the customer isn't the seller's, an item isn't the seller's or is customers-only without the customer listed, a version doesn't exist, or the customer's series has no numbers left |
+| `POST /invoices` | 400 when the user doesn't exist, the seller isn't the user's, the customer isn't the seller's, an item isn't the seller's or is customers-only without the customer listed, a version doesn't exist, or the customer's series has no numbers left |
 | `PUT /invoices` | 400 when the seller or customer changes, or on the same item and version checks as `POST /invoices` |
 | `PUT /invoices/update_status` | 400 for "OverDue", which only Biller sets |

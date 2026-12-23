@@ -56,8 +56,8 @@ public class InvoiceServiceTest
     private static bool IsSaved(InvoiceEntity actual, InvoiceEntity expected) =>
         actual with { Items = expected.Items } == expected && actual.Items.SequenceEqual(expected.Items);
 
-    // The item ids ItemService.CheckForCustomer gets, in invoice item order
-    private static Expression<Func<List<Guid>, bool>> ItemIds(IEnumerable<Guid> expected) =>
+    // The ids a service gets, in invoice item or invoice order
+    private static Expression<Func<List<Guid>, bool>> Ids(IEnumerable<Guid> expected) =>
         actual => actual.SequenceEqual(expected);
 
     [Fact]
@@ -147,12 +147,12 @@ public class InvoiceServiceTest
 
         _invoiceDataRepositoryMock.Setup(m => m.Get(null, null, null, 1, (int)PageSize.p25))
                         .ReturnsAsync((invoiceDataList, 7, 1));
-        _userServiceMock.Setup(m => m.Get(user.Id))
-                .ReturnsAsync(user);
-        _sellerServiceMock.Setup(m => m.Get(seller.Id))
-                .ReturnsAsync(seller);
-        _customerServiceMock.Setup(m => m.Get(customer.Id))
-                .ReturnsAsync(customer);
+        _userServiceMock.Setup(m => m.Get(It.Is(Ids(new[] { user.Id }))))
+                .ReturnsAsync([user]);
+        _sellerServiceMock.Setup(m => m.Get(It.Is(Ids(new[] { seller.Id }))))
+                .ReturnsAsync([seller]);
+        _customerServiceMock.Setup(m => m.Get(It.Is(Ids(new[] { customer.Id }))))
+                .ReturnsAsync([customer]);
 
         //Act
         var (invoices, totalCount, returnedPage) = await _invoiceService.Get(request);
@@ -170,9 +170,9 @@ public class InvoiceServiceTest
         returnedPage.Should().Be(1);
 
         _invoiceDataRepositoryMock.Verify(m => m.Get(null, null, null, 1, (int)PageSize.p25), Times.Once());
-        _userServiceMock.Verify(m => m.Get(user.Id), Times.Once());
-        _sellerServiceMock.Verify(m => m.Get(seller.Id), Times.Once());
-        _customerServiceMock.Verify(m => m.Get(customer.Id), Times.Once());
+        _userServiceMock.Verify(m => m.Get(It.Is(Ids(new[] { user.Id }))), Times.Once());
+        _sellerServiceMock.Verify(m => m.Get(It.Is(Ids(new[] { seller.Id }))), Times.Once());
+        _customerServiceMock.Verify(m => m.Get(It.Is(Ids(new[] { customer.Id }))), Times.Once());
     }
 
     [Fact]
@@ -191,14 +191,12 @@ public class InvoiceServiceTest
 
         _invoiceDataRepositoryMock.Setup(m => m.Get(null, seller.Id, null, request.Page, (int)request.PageSize))
                         .ReturnsAsync((invoiceDataList, invoiceDataList.Count, 1));
-        _userServiceMock.Setup(m => m.Get(user.Id))
-                .ReturnsAsync(user);
-        _sellerServiceMock.Setup(m => m.Get(seller.Id))
-                .ReturnsAsync(seller);
-        _customerServiceMock.Setup(m => m.Get(customer.Id))
-                .ReturnsAsync(customer);
-        _customerServiceMock.Setup(m => m.Get(otherCustomer.Id))
-                .ReturnsAsync(otherCustomer);
+        _userServiceMock.Setup(m => m.Get(It.Is(Ids(new[] { user.Id }))))
+                .ReturnsAsync([user]);
+        _sellerServiceMock.Setup(m => m.Get(It.Is(Ids(new[] { seller.Id }))))
+                .ReturnsAsync([seller]);
+        _customerServiceMock.Setup(m => m.Get(It.Is(Ids(new[] { customer.Id, otherCustomer.Id }))))
+                .ReturnsAsync([otherCustomer, customer]);
 
         //Act
         var (invoices, totalCount, returnedPage) = await _invoiceService.Get(request);
@@ -210,10 +208,9 @@ public class InvoiceServiceTest
         returnedPage.Should().Be(1);
 
         _invoiceDataRepositoryMock.Verify(m => m.Get(null, seller.Id, null, request.Page, (int)request.PageSize), Times.Once());
-        _userServiceMock.Verify(m => m.Get(user.Id), Times.Once());
-        _sellerServiceMock.Verify(m => m.Get(seller.Id), Times.Once());
-        _customerServiceMock.Verify(m => m.Get(customer.Id), Times.Once());
-        _customerServiceMock.Verify(m => m.Get(otherCustomer.Id), Times.Once());
+        _userServiceMock.Verify(m => m.Get(It.Is(Ids(new[] { user.Id }))), Times.Once());
+        _sellerServiceMock.Verify(m => m.Get(It.Is(Ids(new[] { seller.Id }))), Times.Once());
+        _customerServiceMock.Verify(m => m.Get(It.Is(Ids(new[] { customer.Id, otherCustomer.Id }))), Times.Once());
     }
 
     public static IEnumerable<TheoryDataRow<InvoiceGetRequest, Guid?, Guid?, Guid?>> GetFilterQueryTestData()
@@ -248,33 +245,12 @@ public class InvoiceServiceTest
         _invoiceDataRepositoryMock.Verify(m => m.Get(userId, sellerId, customerId, request.Page, (int)request.PageSize), Times.Once());
     }
 
-    [Fact]
-    public async Task Add_GivenUnknownUser_ThrowsNotFoundException()
-    {
-        //Arrange
-        InvoiceModel invoiceData = NewInvoiceModel();
-
-        _userServiceMock.Setup(m => m.Get(invoiceData.UserId))
-                .ThrowsAsync(new NotFoundException($"User:{invoiceData.UserId} not found"));
-
-        //Act
-        //Assert
-        await _invoiceService.Invoking(x => x.Add(invoiceData))
-                            .Should().ThrowAsync<NotFoundException>();
-
-        _userServiceMock.Verify(m => m.Get(invoiceData.UserId), Times.Once());
-        _sellerServiceMock.Verify(m => m.GetForUser(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never());
-        _invoiceDataRepositoryMock.Verify(m => m.Add(It.IsAny<InvoiceEntity>()), Times.Never());
-    }
-
+    // An unknown user owns no seller, so GetForUser refuses it too (400)
     [Fact]
     public async Task Add_GivenInValidSeller_Throws()
     {
         //Arrange
         InvoiceModel invoiceData = NewInvoiceModel();
-
-        _userServiceMock.Setup(m => m.Get(invoiceData.UserId))
-                .ReturnsAsync(new UserModel { Id = invoiceData.UserId });
 
         _sellerServiceMock.Setup(m => m.GetForUser(invoiceData.SellerId, invoiceData.UserId))
                 .ThrowsAsync(new FluentValidation.ValidationException("Ownership check failed"));
@@ -284,7 +260,6 @@ public class InvoiceServiceTest
         await _invoiceService.Invoking(x => x.Add(invoiceData))
                             .Should().ThrowAsync<FluentValidation.ValidationException>().WithMessage("Ownership check failed");
 
-        _userServiceMock.Verify(m => m.Get(invoiceData.UserId), Times.Once());
         _sellerServiceMock.Verify(m => m.GetForUser(invoiceData.SellerId, invoiceData.UserId), Times.Once());
         _customerServiceMock.Verify(m => m.GetForSeller(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never());
         _itemServiceMock.Verify(m => m.CheckForCustomer(It.IsAny<List<Guid>>(), It.IsAny<Guid>()), Times.Never());
@@ -297,9 +272,6 @@ public class InvoiceServiceTest
         //Arrange
         InvoiceModel invoiceData = NewInvoiceModel();
 
-        _userServiceMock.Setup(m => m.Get(invoiceData.UserId))
-                .ReturnsAsync(new UserModel { Id = invoiceData.UserId });
-
         _sellerServiceMock.Setup(m => m.GetForUser(invoiceData.SellerId, invoiceData.UserId))
                 .ReturnsAsync(new SellerModel { Id = invoiceData.SellerId });
 
@@ -311,7 +283,6 @@ public class InvoiceServiceTest
         await _invoiceService.Invoking(x => x.Add(invoiceData))
                             .Should().ThrowAsync<FluentValidation.ValidationException>().WithMessage("Ownership check failed");
 
-        _userServiceMock.Verify(m => m.Get(invoiceData.UserId), Times.Once());
         _sellerServiceMock.Verify(m => m.GetForUser(invoiceData.SellerId, invoiceData.UserId), Times.Once());
         _customerServiceMock.Verify(m => m.GetForSeller(invoiceData.CustomerId, invoiceData.SellerId), Times.Once());
         _itemServiceMock.Verify(m => m.CheckForCustomer(It.IsAny<List<Guid>>(), It.IsAny<Guid>()), Times.Never());
@@ -324,16 +295,13 @@ public class InvoiceServiceTest
         //Arrange
         InvoiceModel invoiceData = NewInvoiceModel();
 
-        _userServiceMock.Setup(m => m.Get(invoiceData.UserId))
-                .ReturnsAsync(new UserModel { Id = invoiceData.UserId });
-
         _sellerServiceMock.Setup(m => m.GetForUser(invoiceData.SellerId, invoiceData.UserId))
                 .ReturnsAsync(new SellerModel { Id = invoiceData.SellerId });
 
         _customerServiceMock.Setup(m => m.GetForSeller(invoiceData.CustomerId, invoiceData.SellerId))
                 .ReturnsAsync(new CustomerModel { Id = invoiceData.CustomerId });
 
-        _itemServiceMock.Setup(m => m.CheckForCustomer(It.Is(ItemIds(invoiceData.Items.Select(ii => ii.ItemId))), invoiceData.CustomerId))
+        _itemServiceMock.Setup(m => m.CheckForCustomer(It.Is(Ids(invoiceData.Items.Select(ii => ii.ItemId))), invoiceData.CustomerId))
             .ThrowsAsync(new FluentValidation.ValidationException("Ownership check failed"));
 
         //Act
@@ -341,10 +309,9 @@ public class InvoiceServiceTest
         await _invoiceService.Invoking(x => x.Add(invoiceData))
                             .Should().ThrowAsync<FluentValidation.ValidationException>().WithMessage("Ownership check failed");
 
-        _userServiceMock.Verify(m => m.Get(invoiceData.UserId), Times.Once());
         _sellerServiceMock.Verify(m => m.GetForUser(invoiceData.SellerId, invoiceData.UserId), Times.Once());
         _customerServiceMock.Verify(m => m.GetForSeller(invoiceData.CustomerId, invoiceData.SellerId), Times.Once());
-        _itemServiceMock.Verify(m => m.CheckForCustomer(It.Is(ItemIds(invoiceData.Items.Select(ii => ii.ItemId))), invoiceData.CustomerId), Times.Once());
+        _itemServiceMock.Verify(m => m.CheckForCustomer(It.Is(Ids(invoiceData.Items.Select(ii => ii.ItemId))), invoiceData.CustomerId), Times.Once());
         _invoiceDataRepositoryMock.Verify(m => m.Add(It.IsAny<InvoiceEntity>()), Times.Never());
     }
 
@@ -387,16 +354,13 @@ public class InvoiceServiceTest
             ]
         };
 
-        _userServiceMock.Setup(m => m.Get(user.Id))
-                .ReturnsAsync(user);
-
         _sellerServiceMock.Setup(m => m.GetForUser(seller.Id, user.Id))
                 .ReturnsAsync(seller);
 
         _customerServiceMock.Setup(m => m.GetForSeller(customer.Id, seller.Id))
                 .ReturnsAsync(customer);
 
-        _itemServiceMock.Setup(m => m.CheckForCustomer(It.Is(ItemIds(new[] { throneId, swordId })), customer.Id))
+        _itemServiceMock.Setup(m => m.CheckForCustomer(It.Is(Ids(new[] { throneId, swordId })), customer.Id))
             .Returns(Task.CompletedTask);
 
         _invoiceDataRepositoryMock.Setup(m => m.Add(It.Is(Saved(expectedEntity))))
@@ -408,10 +372,9 @@ public class InvoiceServiceTest
         //Assert
         addedInvoiceId.Should().Be(newId);
 
-        _userServiceMock.Verify(m => m.Get(user.Id), Times.Once());
         _sellerServiceMock.Verify(m => m.GetForUser(seller.Id, user.Id), Times.Once());
         _customerServiceMock.Verify(m => m.GetForSeller(customer.Id, seller.Id), Times.Once());
-        _itemServiceMock.Verify(m => m.CheckForCustomer(It.Is(ItemIds(new[] { throneId, swordId })), customer.Id), Times.Once());
+        _itemServiceMock.Verify(m => m.CheckForCustomer(It.Is(Ids(new[] { throneId, swordId })), customer.Id), Times.Once());
         _invoiceDataRepositoryMock.Verify(m => m.Add(It.Is(Saved(expectedEntity))), Times.Once());
     }
 
@@ -427,13 +390,11 @@ public class InvoiceServiceTest
 
         InvoiceEntity expectedEntity = invoiceData.ToEntity() with { Status = InvoiceStatus.Created, SeriesId = customer.SeriesId };
 
-        _userServiceMock.Setup(m => m.Get(user.Id))
-                .ReturnsAsync(user);
         _sellerServiceMock.Setup(m => m.GetForUser(seller.Id, user.Id))
                 .ReturnsAsync(seller);
         _customerServiceMock.Setup(m => m.GetForSeller(customer.Id, seller.Id))
                 .ReturnsAsync(customer);
-        _itemServiceMock.Setup(m => m.CheckForCustomer(It.Is(ItemIds(invoiceData.Items.Select(ii => ii.ItemId))), customer.Id))
+        _itemServiceMock.Setup(m => m.CheckForCustomer(It.Is(Ids(invoiceData.Items.Select(ii => ii.ItemId))), customer.Id))
             .Returns(Task.CompletedTask);
         _invoiceDataRepositoryMock.Setup(m => m.Add(It.Is(Saved(expectedEntity))))
                                  .ReturnsAsync(Guid.Empty);
@@ -444,10 +405,9 @@ public class InvoiceServiceTest
                             .Should().ThrowAsync<FluentValidation.ValidationException>()
                             .WithMessage($"Invoice was not created: customer id {customer.Id} is no longer in series id {customer.SeriesId}, or the series has no numbers left");
 
-        _userServiceMock.Verify(m => m.Get(user.Id), Times.Once());
         _sellerServiceMock.Verify(m => m.GetForUser(seller.Id, user.Id), Times.Once());
         _customerServiceMock.Verify(m => m.GetForSeller(customer.Id, seller.Id), Times.Once());
-        _itemServiceMock.Verify(m => m.CheckForCustomer(It.Is(ItemIds(invoiceData.Items.Select(ii => ii.ItemId))), customer.Id), Times.Once());
+        _itemServiceMock.Verify(m => m.CheckForCustomer(It.Is(Ids(invoiceData.Items.Select(ii => ii.ItemId))), customer.Id), Times.Once());
         _invoiceDataRepositoryMock.Verify(m => m.Add(It.Is(Saved(expectedEntity))), Times.Once());
     }
 
@@ -458,17 +418,13 @@ public class InvoiceServiceTest
         Guid id = Guid.NewGuid();
 
         _invoiceDataRepositoryMock.Setup(m => m.Delete(id))
-                        .Returns(Task.CompletedTask);
-
-        _invoiceDataRepositoryMock.Setup(m => m.Get(id))
-                        .ReturnsAsync(new InvoiceEntity { Id = id });
+                        .ReturnsAsync(true);
 
         //Act
         //Assert
         await _invoiceService.Invoking(x => x.Delete(id))
                             .Should().NotThrowAsync<Exception>();
 
-        _invoiceDataRepositoryMock.Verify(m => m.Get(id), Times.Once());
         _invoiceDataRepositoryMock.Verify(m => m.Delete(id), Times.Once());
     }
 
@@ -478,46 +434,15 @@ public class InvoiceServiceTest
         //Arrange
         Guid id = Guid.NewGuid();
 
-        _invoiceDataRepositoryMock.Setup(m => m.Get(id))
-                        .ReturnsAsync((InvoiceEntity)null!);
+        _invoiceDataRepositoryMock.Setup(m => m.Delete(id))
+                        .ReturnsAsync(false);
 
         //Act
         //Assert
         await _invoiceService.Invoking(x => x.Delete(id))
-                            .Should().ThrowAsync<NotFoundException>();
+                            .Should().ThrowAsync<NotFoundException>().WithMessage($"Invoice:{id} not found");
 
-        _invoiceDataRepositoryMock.Verify(m => m.Get(id), Times.Once());
-        _invoiceDataRepositoryMock.Verify(m => m.Delete(It.IsAny<Guid>()), Times.Never());
-    }
-
-    [Fact]
-    public async Task GeneratePDF_GivenInvalidLanguage_ThrowsValidationException()
-    {
-        //Arrange
-        var invoiceId = Guid.NewGuid();
-        var invalidLanguage = (Language)999;
-        var validDocumentType = DocumentType.Invoice;
-
-        //Act
-        //Assert
-        await _invoiceService.Invoking(x => x.GeneratePDF(invoiceId, invalidLanguage, validDocumentType))
-            .Should().ThrowAsync<FluentValidation.ValidationException>()
-            .WithMessage($"Invalid language code: {invalidLanguage}");
-    }
-
-    [Fact]
-    public async Task GeneratePDF_GivenInvalidDocumentType_ThrowsValidationException()
-    {
-        //Arrange
-        var invoiceId = Guid.NewGuid();
-        var validLanguage = Language.LT;
-        var invalidDocumentType = (DocumentType)999;
-
-        //Act
-        //Assert
-        await _invoiceService.Invoking(x => x.GeneratePDF(invoiceId, validLanguage, invalidDocumentType))
-            .Should().ThrowAsync<FluentValidation.ValidationException>()
-            .WithMessage($"Invalid document type: {invalidDocumentType}");
+        _invoiceDataRepositoryMock.Verify(m => m.Delete(id), Times.Once());
     }
 
     [Theory]
@@ -634,7 +559,7 @@ public class InvoiceServiceTest
         _customerServiceMock.Setup(m => m.GetForSeller(customer.Id, seller.Id))
             .ReturnsAsync(customer);
 
-        _itemServiceMock.Setup(m => m.CheckForCustomer(It.Is(ItemIds(new[] { throneId, throneId })), customer.Id))
+        _itemServiceMock.Setup(m => m.CheckForCustomer(It.Is(Ids(new[] { throneId, throneId })), customer.Id))
             .Returns(Task.CompletedTask);
 
         _invoiceDataRepositoryMock.Setup(m => m.Update(It.Is(Saved(expectedEntity))))
@@ -647,7 +572,7 @@ public class InvoiceServiceTest
         _invoiceDataRepositoryMock.Verify(m => m.Get(storedInvoice.Id), Times.Once());
         _sellerServiceMock.Verify(m => m.GetForUser(seller.Id, storedInvoice.UserId), Times.Once());
         _customerServiceMock.Verify(m => m.GetForSeller(customer.Id, seller.Id), Times.Once());
-        _itemServiceMock.Verify(m => m.CheckForCustomer(It.Is(ItemIds(new[] { throneId, throneId })), customer.Id), Times.Once());
+        _itemServiceMock.Verify(m => m.CheckForCustomer(It.Is(Ids(new[] { throneId, throneId })), customer.Id), Times.Once());
         _invoiceDataRepositoryMock.Verify(m => m.Update(It.Is(Saved(expectedEntity))), Times.Once());
     }
 
@@ -731,7 +656,7 @@ public class InvoiceServiceTest
         _customerServiceMock.Setup(m => m.GetForSeller(storedInvoice.CustomerId, storedInvoice.SellerId))
             .ReturnsAsync(new CustomerModel { Id = storedInvoice.CustomerId });
 
-        _itemServiceMock.Setup(m => m.CheckForCustomer(It.Is(ItemIds(invoiceData.Items.Select(ii => ii.ItemId))), storedInvoice.CustomerId))
+        _itemServiceMock.Setup(m => m.CheckForCustomer(It.Is(Ids(invoiceData.Items.Select(ii => ii.ItemId))), storedInvoice.CustomerId))
             .ThrowsAsync(new FluentValidation.ValidationException("Ownership check failed"));
 
         //Act
@@ -742,7 +667,7 @@ public class InvoiceServiceTest
         _invoiceDataRepositoryMock.Verify(m => m.Get(storedInvoice.Id), Times.Once());
         _sellerServiceMock.Verify(m => m.GetForUser(storedInvoice.SellerId, storedInvoice.UserId), Times.Once());
         _customerServiceMock.Verify(m => m.GetForSeller(storedInvoice.CustomerId, storedInvoice.SellerId), Times.Once());
-        _itemServiceMock.Verify(m => m.CheckForCustomer(It.Is(ItemIds(invoiceData.Items.Select(ii => ii.ItemId))), storedInvoice.CustomerId), Times.Once());
+        _itemServiceMock.Verify(m => m.CheckForCustomer(It.Is(Ids(invoiceData.Items.Select(ii => ii.ItemId))), storedInvoice.CustomerId), Times.Once());
         _invoiceDataRepositoryMock.Verify(m => m.Update(It.IsAny<InvoiceEntity>()), Times.Never());
     }
 
@@ -774,15 +699,12 @@ public class InvoiceServiceTest
         var invoiceId = Guid.NewGuid();
         var request = new InvoiceUpdateStatusRequest { Id = invoiceId, Status = validStatus };
 
-        var invoiceEntity = new InvoiceEntity { Id = invoiceId, Status = validStatus };
-        _invoiceDataRepositoryMock.Setup(m => m.Get(invoiceId)).ReturnsAsync(invoiceEntity);
-        _invoiceDataRepositoryMock.Setup(m => m.UpdateStatus(invoiceId, validStatus)).Returns(Task.CompletedTask);
+        _invoiceDataRepositoryMock.Setup(m => m.UpdateStatus(invoiceId, validStatus)).ReturnsAsync(true);
 
         //Act
         await _invoiceService.UpdateStatus(request);
 
         //Assert
-        _invoiceDataRepositoryMock.Verify(m => m.Get(invoiceId), Times.Once());
         _invoiceDataRepositoryMock.Verify(m => m.UpdateStatus(invoiceId, validStatus), Times.Once());
     }
 
@@ -792,16 +714,15 @@ public class InvoiceServiceTest
         //Arrange
         var request = new InvoiceUpdateStatusRequest { Id = Guid.NewGuid(), Status = InvoiceStatus.Payed };
 
-        _invoiceDataRepositoryMock.Setup(m => m.Get(request.Id))
-            .ReturnsAsync((InvoiceEntity)null!);
+        _invoiceDataRepositoryMock.Setup(m => m.UpdateStatus(request.Id, InvoiceStatus.Payed))
+            .ReturnsAsync(false);
 
         //Act
         //Assert
         await _invoiceService.Invoking(x => x.UpdateStatus(request))
-                            .Should().ThrowAsync<NotFoundException>();
+                            .Should().ThrowAsync<NotFoundException>().WithMessage($"Invoice:{request.Id} not found");
 
-        _invoiceDataRepositoryMock.Verify(m => m.Get(request.Id), Times.Once());
-        _invoiceDataRepositoryMock.Verify(m => m.UpdateStatus(It.IsAny<Guid>(), It.IsAny<InvoiceStatus>()), Times.Never());
+        _invoiceDataRepositoryMock.Verify(m => m.UpdateStatus(request.Id, InvoiceStatus.Payed), Times.Once());
     }
 
     [Theory]

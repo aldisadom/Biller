@@ -41,6 +41,13 @@ public class UserService : IUserService
         return userEntity.ToModel();
     }
 
+    public async Task<List<UserModel>> Get(List<Guid> ids)
+    {
+        IEnumerable<UserEntity> userEntities = await _userRepository.Get(ids);
+
+        return userEntities.Select(u => u.ToModel()).ToList();
+    }
+
     public async Task<(IEnumerable<UserModel> Users, int TotalCount, int Page)> Get(UserGetRequest? query)
     {
         int page = query?.Page ?? 1;

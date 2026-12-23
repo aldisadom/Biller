@@ -22,6 +22,14 @@ public class UserRepository : IUserRepository
         return await _dbConnection.QuerySingleOrDefaultAsync<UserEntity>(sql, new { id });
     }
 
+    public async Task<IEnumerable<UserEntity>> Get(List<Guid> ids)
+    {
+        string sql = @"SELECT * FROM users
+                        WHERE id = ANY(@Ids)";
+
+        return await _dbConnection.QueryAsync<UserEntity>(sql, new { ids });
+    }
+
     public async Task<UserEntity?> Get(string email)
     {
         string sql = @"SELECT * FROM users

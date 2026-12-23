@@ -2,13 +2,12 @@
 using Application.Models.Invoice.Documents;
 using Domain.IOptions;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 
 namespace Infrastructure;
 
 public static class DependencyInjectionInvoiceGeneration
 {
-    public static IServiceCollection AddPdfGenerator(this IServiceCollection services, IOptions<FontSettings> fontSettings)
+    public static IServiceCollection AddPdfGenerator(this IServiceCollection services, FontSettings? fontSettings)
         => services.AddPdfGenerator(fontSettings, InvoiceDocumentFont.Family);
 
     /// <summary>
@@ -16,14 +15,11 @@ public static class DependencyInjectionInvoiceGeneration
     /// nobody registers: QuestPDF's font registry is process-wide, so the documents' family may
     /// already be there from another test.
     /// </summary>
-    internal static IServiceCollection AddPdfGenerator(this IServiceCollection services, IOptions<FontSettings> fontSettings, string requiredFamily)
+    internal static IServiceCollection AddPdfGenerator(this IServiceCollection services, FontSettings? fontSettings, string requiredFamily)
     {
-        if (fontSettings == null)
-            throw new ArgumentNullException(nameof(fontSettings), "Font settings cannot be null");
-
         // The QuestPDF settings and fonts are process-wide, so they are set up here, once at startup,
         // and not when a service is first resolved.
-        IDocumentTextChecker documentTextChecker = PdfGeneratorSetup.Apply(fontSettings.Value, requiredFamily);
+        IDocumentTextChecker documentTextChecker = PdfGeneratorSetup.Apply(fontSettings, requiredFamily);
 
         return services.AddSingleton(documentTextChecker);
     }

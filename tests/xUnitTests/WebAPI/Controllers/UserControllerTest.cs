@@ -9,7 +9,6 @@ using AwesomeAssertions;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using Moq;
 using WebAPI.Controllers;
 
@@ -36,7 +35,6 @@ public class UserControllerTest
 
         _userController = new UserController(
             _userServiceMock.Object,
-            new Mock<ILogger<UserController>>().Object,
             _validatorAddMock.Object,
             _validatorUpdateMock.Object,
             _validatorLoginMock.Object,

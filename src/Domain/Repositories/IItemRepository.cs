@@ -10,8 +10,8 @@ public interface IItemRepository
     Task<ItemCustomerPriceCheckEntity?> GetCustomerPrice(Guid id, Guid customerId);
     Task<(IEnumerable<ItemEntity> Items, int TotalCount, int Page)> Get(Guid? sellerId, Guid? customerId, int page, int pageSize);
     Task<Guid> Add(ItemEntity item);
-    Task Update(ItemEntity item);
+    Task<bool> Update(ItemEntity item);
     Task SetCustomer(Guid id, Guid customerId, decimal? price);
     Task RemoveCustomer(Guid id, Guid customerId);
-    Task Delete(Guid id);
+    Task<bool> Delete(Guid id);
 }

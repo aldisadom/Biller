@@ -106,9 +106,10 @@ public class ItemRepository : IItemRepository
 
     public async Task<ItemCustomerPriceCheckEntity?> GetCustomerPrice(Guid id, Guid customerId)
     {
-        // The customer's price at the item's current version (null: none), whether an invoice of that
-        // customer uses that version, and whether one uses the item at all; null for an unknown item
-        string sql = @"SELECT i.version,
+        // The item's seller, the customer's price at the item's current version (null: none), whether
+        // an invoice of that customer uses that version, and whether one uses the item at all; null
+        // for an unknown item
+        string sql = @"SELECT i.seller_id, i.version,
                                (SELECT cp.price FROM item_customer_prices cp
                                 WHERE cp.item_id = i.id AND cp.version = i.version AND cp.customer_id = @CustomerId) AS price,
                                EXISTS (SELECT 1 FROM invoice_items ii JOIN invoices inv ON inv.id = ii.invoice_id
@@ -135,7 +136,8 @@ public class ItemRepository : IItemRepository
         return await _dbConnection.ExecuteScalarAsync<Guid>(sql, item);
     }
 
-    public async Task Update(ItemEntity item)
+    // false: no item has the id
+    public async Task<bool> Update(ItemEntity item)
     {
         // Sets the quantity and customers_only, and adds the next version only when the name or price
         // differs from the current one. No customer price is carried: every customer is on the new
@@ -173,7 +175,7 @@ public class ItemRepository : IItemRepository
                             version = COALESCE((SELECT version FROM new_version), i.version)
                         WHERE i.id=@Id";
 
-        await _dbConnection.ExecuteAsync(sql, item);
+        return await _dbConnection.ExecuteAsync(sql, item) != 0;
     }
 
     public async Task SetCustomer(Guid id, Guid customerId, decimal? price)
@@ -213,13 +215,14 @@ public class ItemRepository : IItemRepository
         await _dbConnection.ExecuteAsync(sql, new { id, customerId });
     }
 
-    public async Task Delete(Guid id)
+    public async Task<bool> Delete(Guid id)
     {
         // invoice_items' foreign keys refuse an item that an invoice uses (400); its item_versions,
-        // item_customers and item_customer_prices rows go with it (ON DELETE CASCADE).
+        // item_customers and item_customer_prices rows go with it (ON DELETE CASCADE). false: no
+        // item has the id.
         string sql = @"DELETE FROM items
                         WHERE id=@Id";
 
-        await _dbConnection.ExecuteAsync(sql, new { id });
+        return await _dbConnection.ExecuteAsync(sql, new { id }) != 0;
     }
 }

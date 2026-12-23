@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
 using WebAPI.Middleware;
+using xUnitTests.Helpers;
 
 namespace xUnitTests.WebAPI.Middleware;
 
@@ -21,7 +22,7 @@ public class ModelStateErrorsTest
     {
         _loggerFactoryMock.Setup(f => f.CreateLogger(typeof(ModelStateErrors).FullName!))
             .Returns(_loggerMock.Object);
-        _loggerMock.Setup(l => l.Log(LogLevel.Error, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), null, It.IsAny<Func<It.IsAnyType, Exception?, string>>()));
+        _loggerMock.SetupLog(LogLevel.Error);
     }
 
     [Fact]

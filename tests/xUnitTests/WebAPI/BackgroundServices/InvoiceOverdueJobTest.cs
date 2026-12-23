@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
 using WebAPI.BackgroundServices;
+using xUnitTests.Helpers;
 
 namespace xUnitTests.WebAPI.BackgroundServices;
 
@@ -34,16 +35,6 @@ public class InvoiceOverdueJobTest
         _timerMock.Setup(t => t.Dispose());
 
         _job = new InvoiceOverdueJob(_scopeFactoryMock.Object, _timeProviderMock.Object, _loggerMock.Object);
-    }
-
-    private void SetupLog(LogLevel level, Exception? exception = null)
-    {
-        _loggerMock.Setup(l => l.Log(level, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), exception, It.IsAny<Func<It.IsAnyType, Exception?, string>>()));
-    }
-
-    private void VerifyLog(LogLevel level, Exception? exception, int times)
-    {
-        _loggerMock.Verify(l => l.Log(level, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), exception, It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Exactly(times));
     }
 
     private void VerifyRuns(int times)
@@ -85,7 +76,7 @@ public class InvoiceOverdueJobTest
     {
         //Arrange
         _invoiceServiceMock.Setup(s => s.MarkOverdue(_today)).ReturnsAsync(3);
-        SetupLog(LogLevel.Information);
+        _loggerMock.SetupLog(LogLevel.Information);
 
         //Act
         bool succeeded = await _job.RunOnce(_today);
@@ -107,7 +98,7 @@ public class InvoiceOverdueJobTest
         //Arrange
         var error = new InvalidOperationException("database is down");
         _invoiceServiceMock.Setup(s => s.MarkOverdue(_today)).ThrowsAsync(error);
-        SetupLog(LogLevel.Error, error);
+        _loggerMock.SetupLog(LogLevel.Error, error);
 
         //Act
         bool succeeded = await _job.RunOnce(_today);
@@ -116,7 +107,7 @@ public class InvoiceOverdueJobTest
         succeeded.Should().BeFalse();
         VerifyRuns(1);
         _invoiceServiceMock.Verify(s => s.MarkOverdue(_today), Times.Once());
-        VerifyLog(LogLevel.Error, error, 1);
+        _loggerMock.VerifyLog(LogLevel.Error, error, 1);
         _loggerMock.VerifyNoOtherCalls();
     }
 
@@ -125,7 +116,7 @@ public class InvoiceOverdueJobTest
     {
         //Arrange
         _invoiceServiceMock.Setup(s => s.MarkOverdue(_today)).ReturnsAsync(0);
-        SetupLog(LogLevel.Information);
+        _loggerMock.SetupLog(LogLevel.Information);
 
         //Act
         List<TimeSpan> waits = await StartAndStopAtWait();
@@ -137,7 +128,7 @@ public class InvoiceOverdueJobTest
         _timeProviderMock.Verify(t => t.GetUtcNow(), Times.Once());
         VerifyRuns(1);
         _invoiceServiceMock.Verify(s => s.MarkOverdue(_today), Times.Once());
-        VerifyLog(LogLevel.Information, null, 1);
+        _loggerMock.VerifyLog(LogLevel.Information, null, 1);
         _loggerMock.VerifyNoOtherCalls();
     }
 
@@ -148,7 +139,7 @@ public class InvoiceOverdueJobTest
         // After a reboot the database may not take connections yet
         var error = new InvalidOperationException("database is starting up");
         _invoiceServiceMock.Setup(s => s.MarkOverdue(_today)).ThrowsAsync(error);
-        SetupLog(LogLevel.Error, error);
+        _loggerMock.SetupLog(LogLevel.Error, error);
 
         //Act
         List<TimeSpan> waits = await StartAndStopAtWait();
@@ -159,7 +150,7 @@ public class InvoiceOverdueJobTest
         _timeProviderMock.Verify(t => t.GetUtcNow(), Times.Once());
         VerifyRuns(1);
         _invoiceServiceMock.Verify(s => s.MarkOverdue(_today), Times.Once());
-        VerifyLog(LogLevel.Error, error, 1);
+        _loggerMock.VerifyLog(LogLevel.Error, error, 1);
         _loggerMock.VerifyNoOtherCalls();
     }
 
@@ -169,7 +160,7 @@ public class InvoiceOverdueJobTest
         //Arrange
         var error = new InvalidOperationException("database is down");
         _invoiceServiceMock.Setup(s => s.MarkOverdue(_today)).ThrowsAsync(error);
-        SetupLog(LogLevel.Error, error);
+        _loggerMock.SetupLog(LogLevel.Error, error);
 
         //Act
         List<TimeSpan> waits = await StartAndStopAtWait(waitsToPass: 5);
@@ -182,7 +173,7 @@ public class InvoiceOverdueJobTest
         _timeProviderMock.Verify(t => t.GetUtcNow(), Times.Exactly(6));
         VerifyRuns(6);
         _invoiceServiceMock.Verify(s => s.MarkOverdue(_today), Times.Exactly(6));
-        VerifyLog(LogLevel.Error, error, 6);
+        _loggerMock.VerifyLog(LogLevel.Error, error, 6);
         _loggerMock.VerifyNoOtherCalls();
     }
 
@@ -198,7 +189,7 @@ public class InvoiceOverdueJobTest
             .Returns(_nextRun);
         _invoiceServiceMock.Setup(s => s.MarkOverdue(_today)).ReturnsAsync(0);
         _invoiceServiceMock.Setup(s => s.MarkOverdue(_nextDay)).ReturnsAsync(2);
-        SetupLog(LogLevel.Information);
+        _loggerMock.SetupLog(LogLevel.Information);
 
         //Act
         List<TimeSpan> waits = await StartAndStopAtWait(waitsToPass: 2);
@@ -210,7 +201,7 @@ public class InvoiceOverdueJobTest
         VerifyRuns(2);
         _invoiceServiceMock.Verify(s => s.MarkOverdue(_today), Times.Once());
         _invoiceServiceMock.Verify(s => s.MarkOverdue(_nextDay), Times.Once());
-        VerifyLog(LogLevel.Information, null, 2);
+        _loggerMock.VerifyLog(LogLevel.Information, null, 2);
         _loggerMock.VerifyNoOtherCalls();
     }
 
@@ -224,7 +215,7 @@ public class InvoiceOverdueJobTest
             .Returns(_nextRun.AddHours(-2))
             .Returns(_nextRun);
         _invoiceServiceMock.Setup(s => s.MarkOverdue(_nextDay)).ReturnsAsync(0);
-        SetupLog(LogLevel.Information);
+        _loggerMock.SetupLog(LogLevel.Information);
 
         //Act
         List<TimeSpan> waits = await StartAndStopAtWait(waitsToPass: 1);
@@ -235,7 +226,7 @@ public class InvoiceOverdueJobTest
         _timeProviderMock.Verify(t => t.GetUtcNow(), Times.Exactly(2));
         VerifyRuns(1);
         _invoiceServiceMock.Verify(s => s.MarkOverdue(_nextDay), Times.Once());
-        VerifyLog(LogLevel.Information, null, 1);
+        _loggerMock.VerifyLog(LogLevel.Information, null, 1);
         _loggerMock.VerifyNoOtherCalls();
     }
 
@@ -254,7 +245,7 @@ public class InvoiceOverdueJobTest
             .Returns(_nextRun.AddDays(1));
         _invoiceServiceMock.Setup(s => s.MarkOverdue(aheadDay)).ReturnsAsync(0);
         _invoiceServiceMock.Setup(s => s.MarkOverdue(realNextDay)).ReturnsAsync(0);
-        SetupLog(LogLevel.Information);
+        _loggerMock.SetupLog(LogLevel.Information);
 
         //Act
         List<TimeSpan> waits = await StartAndStopAtWait(waitsToPass: 2);
@@ -266,7 +257,7 @@ public class InvoiceOverdueJobTest
         VerifyRuns(2);
         _invoiceServiceMock.Verify(s => s.MarkOverdue(aheadDay), Times.Once());
         _invoiceServiceMock.Verify(s => s.MarkOverdue(realNextDay), Times.Once());
-        VerifyLog(LogLevel.Information, null, 2);
+        _loggerMock.VerifyLog(LogLevel.Information, null, 2);
         _loggerMock.VerifyNoOtherCalls();
     }
 
@@ -282,8 +273,8 @@ public class InvoiceOverdueJobTest
         _invoiceServiceMock.SetupSequence(s => s.MarkOverdue(_nextDay))
             .ThrowsAsync(error)
             .ReturnsAsync(4);
-        SetupLog(LogLevel.Error, error);
-        SetupLog(LogLevel.Information);
+        _loggerMock.SetupLog(LogLevel.Error, error);
+        _loggerMock.SetupLog(LogLevel.Information);
 
         //Act
         List<TimeSpan> waits = await StartAndStopAtWait(waitsToPass: 1);
@@ -294,8 +285,8 @@ public class InvoiceOverdueJobTest
         _timeProviderMock.Verify(t => t.GetUtcNow(), Times.Exactly(2));
         VerifyRuns(2);
         _invoiceServiceMock.Verify(s => s.MarkOverdue(_nextDay), Times.Exactly(2));
-        VerifyLog(LogLevel.Error, error, 1);
-        VerifyLog(LogLevel.Information, null, 1);
+        _loggerMock.VerifyLog(LogLevel.Error, error, 1);
+        _loggerMock.VerifyLog(LogLevel.Information, null, 1);
         _loggerMock.VerifyNoOtherCalls();
     }
 
@@ -312,7 +303,7 @@ public class InvoiceOverdueJobTest
             .Returns(new DateTimeOffset(2026, 1, 16, 0, 40, 0, TimeSpan.Zero));
         _invoiceServiceMock.Setup(s => s.MarkOverdue(_today)).ThrowsAsync(error);
         _invoiceServiceMock.Setup(s => s.MarkOverdue(_nextDay)).ThrowsAsync(error);
-        SetupLog(LogLevel.Error, error);
+        _loggerMock.SetupLog(LogLevel.Error, error);
 
         //Act
         List<TimeSpan> waits = await StartAndStopAtWait(waitsToPass: 5);
@@ -326,7 +317,7 @@ public class InvoiceOverdueJobTest
         VerifyRuns(6);
         _invoiceServiceMock.Verify(s => s.MarkOverdue(_today), Times.Exactly(5));
         _invoiceServiceMock.Verify(s => s.MarkOverdue(_nextDay), Times.Once());
-        VerifyLog(LogLevel.Error, error, 6);
+        _loggerMock.VerifyLog(LogLevel.Error, error, 6);
         _loggerMock.VerifyNoOtherCalls();
     }
 
@@ -343,8 +334,8 @@ public class InvoiceOverdueJobTest
             .ThrowsAsync(error).ThrowsAsync(error).ThrowsAsync(error).ThrowsAsync(error).ThrowsAsync(error)
             .ReturnsAsync(1);
         _invoiceServiceMock.Setup(s => s.MarkOverdue(_nextDay)).ThrowsAsync(error);
-        SetupLog(LogLevel.Error, error);
-        SetupLog(LogLevel.Information);
+        _loggerMock.SetupLog(LogLevel.Error, error);
+        _loggerMock.SetupLog(LogLevel.Information);
 
         //Act
         List<TimeSpan> waits = await StartAndStopAtWait(waitsToPass: 6);
@@ -358,8 +349,8 @@ public class InvoiceOverdueJobTest
         VerifyRuns(7);
         _invoiceServiceMock.Verify(s => s.MarkOverdue(_today), Times.Exactly(6));
         _invoiceServiceMock.Verify(s => s.MarkOverdue(_nextDay), Times.Once());
-        VerifyLog(LogLevel.Error, error, 6);
-        VerifyLog(LogLevel.Information, null, 1);
+        _loggerMock.VerifyLog(LogLevel.Error, error, 6);
+        _loggerMock.VerifyLog(LogLevel.Information, null, 1);
         _loggerMock.VerifyNoOtherCalls();
     }
 }

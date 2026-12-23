@@ -1,7 +1,6 @@
 ﻿using Application;
 using Domain.IOptions;
 using Infrastructure;
-using Microsoft.Extensions.Options;
 using Validators;
 using WebAPI.BackgroundServices;
 
@@ -18,19 +17,17 @@ public static class StartupInjection
     /// <param name="services"></param>
     /// <param name="configuration"></param>
     /// <returns></returns>
-    /// <exception cref="ArgumentNullException"></exception>
+    /// <exception cref="InvalidOperationException"></exception>
     public static IServiceCollection ConfigureInjection(this IServiceCollection services, IConfiguration configuration)
     {
         string? dbConnectionString = configuration.GetConnectionString("PostgreConnection");
         if (string.IsNullOrEmpty(dbConnectionString))
-            throw new ArgumentNullException(dbConnectionString, "Postgre connection string not found");
+            throw new InvalidOperationException("Postgre connection string not found");
 
-        services.AddHttpClient()
-                .Configure<PasswordEncryption>(configuration.GetSection("PasswordEncryption"))
+        services.Configure<PasswordEncryption>(configuration.GetSection("PasswordEncryption"))
                 .AddApplication()
                 .AddInfrastructure(dbConnectionString)
-                .Configure<FontSettings>(configuration.GetSection("FontSettings"))
-                .AddPdfGenerator(services.BuildServiceProvider().GetRequiredService<IOptions<FontSettings>>())
+                .AddPdfGenerator(configuration.GetSection("FontSettings").Get<FontSettings>())
                 .AddValidations()
                 .AddSingleton(TimeProvider.System)
                 .AddHostedService<InvoiceOverdueJob>();

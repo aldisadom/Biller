@@ -22,6 +22,14 @@ public class SellerRepository : ISellerRepository
         return await _dbConnection.QuerySingleOrDefaultAsync<SellerEntity>(sql, new { id });
     }
 
+    public async Task<IEnumerable<SellerEntity>> Get(List<Guid> ids)
+    {
+        string sql = @"SELECT * FROM sellers
+                        WHERE id = ANY(@Ids)";
+
+        return await _dbConnection.QueryAsync<SellerEntity>(sql, new { ids });
+    }
+
     public async Task<(IEnumerable<SellerEntity> Sellers, int TotalCount, int Page)> Get(Guid? userId, int page, int pageSize)
     {
         string filter = @"WHERE (@UserId IS NULL OR user_id = @UserId)";

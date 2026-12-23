@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using System.Text.Json;
 using WebAPI.Middleware;
+using xUnitTests.Helpers;
 
 namespace xUnitTests.WebAPI.Middleware;
 
@@ -35,7 +36,7 @@ public class ErrorCheckingTest
         ErrorChecking middleware = new(_ => throw new ValidationException("Please use only characters the invoice PDF can show in Name. Can't show: 🔥 (U+1F525)"),
             _loggerMock.Object);
 
-        _loggerMock.Setup(l => l.Log(LogLevel.Warning, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), null, It.IsAny<Func<It.IsAnyType, Exception?, string>>()));
+        _loggerMock.SetupLog(LogLevel.Warning);
 
         //Act
         await middleware.InvokeAsync(context);
@@ -48,7 +49,7 @@ public class ErrorCheckingTest
             ExtendedMessage = "Please use only characters the invoice PDF can show in Name. Can't show: 🔥 (U+1F525)"
         });
 
-        _loggerMock.Verify(l => l.Log(LogLevel.Warning, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), null, It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once());
+        _loggerMock.VerifyLog(LogLevel.Warning, null, 1);
     }
 
     [Fact]
@@ -59,7 +60,7 @@ public class ErrorCheckingTest
         InvalidOperationException error = new("The Wall has fallen");
         ErrorChecking middleware = new(_ => throw error, _loggerMock.Object);
 
-        _loggerMock.Setup(l => l.Log(LogLevel.Error, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), error, It.IsAny<Func<It.IsAnyType, Exception?, string>>()));
+        _loggerMock.SetupLog(LogLevel.Error, error);
 
         //Act
         await middleware.InvokeAsync(context);
@@ -72,6 +73,6 @@ public class ErrorCheckingTest
             ExtendedMessage = "The Wall has fallen"
         });
 
-        _loggerMock.Verify(l => l.Log(LogLevel.Error, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), error, It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once());
+        _loggerMock.VerifyLog(LogLevel.Error, error, 1);
     }
 }

@@ -103,10 +103,10 @@ public class InvoiceDocumentADA : IDocument
             });
 
             // step 3
-            foreach (InvoiceItemModel invoiceItem in Model.Items)
+            foreach ((int index, InvoiceItemModel invoiceItem) in Model.Items.Index())
             {
-                table.Cell().Element(CellStyle).Text((Model.Items.IndexOf(invoiceItem) + 1).ToString());
-                if (invoiceItem.Comments is null || invoiceItem.Comments == string.Empty)
+                table.Cell().Element(CellStyle).Text((index + 1).ToString());
+                if (string.IsNullOrEmpty(invoiceItem.Comments))
                     table.Cell().Element(CellStyle).Text(invoiceItem.Name);
                 else
                     table.Cell().Element(CellStyle).Text($"{invoiceItem.Name} ({invoiceItem.Comments})");

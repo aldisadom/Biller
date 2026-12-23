@@ -9,7 +9,6 @@ using AwesomeAssertions;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using Moq;
 using WebAPI.Controllers;
 
@@ -38,7 +37,6 @@ public class ItemControllerTest
 
         _itemController = new ItemController(
             _itemServiceMock.Object,
-            new Mock<ILogger<ItemController>>().Object,
             _validatorAddMock.Object,
             _validatorUpdateMock.Object,
             _validatorGetMock.Object,
