@@ -158,13 +158,14 @@ public class InvoiceRepository : IInvoiceRepository
         }));
     }
 
-    public async Task UpdateStatus(Guid id, InvoiceStatus status)
+    // false: no invoice has the id
+    public async Task<bool> UpdateStatus(Guid id, InvoiceStatus status)
     {
         string sql = @"UPDATE invoices
                         SET status=@status
                         WHERE id=@Id";
 
-        await _dbConnection.ExecuteAsync(sql, new { Id = id, Status = status });
+        return await _dbConnection.ExecuteAsync(sql, new { Id = id, Status = status }) != 0;
     }
 
     // Safe to repeat: it changes only Created and Send invoices, and nothing here sets them back.
@@ -187,20 +188,24 @@ public class InvoiceRepository : IInvoiceRepository
 
     // Gives the number back only when the invoice is the latest of its series. Invoices from before
     // migration 020 can have number 0, which is never given back: next_number stays >= 1.
-    public async Task Delete(Guid id)
+    // false: no invoice has the id.
+    public async Task<bool> Delete(Guid id)
     {
         string sql = @"WITH deleted AS (
                             DELETE FROM invoices
                             WHERE id = @Id
                             RETURNING series_id, invoice_number
+                        ),
+                        given_back AS (
+                            UPDATE series s
+                            SET next_number = s.next_number - 1
+                            FROM deleted d
+                            WHERE s.id = d.series_id
+                              AND s.next_number = d.invoice_number + 1
+                              AND d.invoice_number >= 1
                         )
-                        UPDATE series s
-                        SET next_number = s.next_number - 1
-                        FROM deleted d
-                        WHERE s.id = d.series_id
-                          AND s.next_number = d.invoice_number + 1
-                          AND d.invoice_number >= 1";
+                        SELECT COUNT(*) FROM deleted";
 
-        await _dbConnection.ExecuteAsync(sql, new { id });
+        return await _dbConnection.ExecuteScalarAsync<int>(sql, new { id }) != 0;
     }
 }

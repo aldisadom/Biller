@@ -58,27 +58,22 @@ public class InvoiceService : IInvoiceService
             query?.UserId, query?.SellerId, query?.CustomerId, page, (int)pageSize);
 
         List<InvoiceModel> invoices = invoiceEntities.Select(i => i.ToModel()).ToList();
+        if (invoices.Count == 0)
+            return ([], totalCount, returnedPage);
 
-        Dictionary<Guid, UserModel> users = await GetEach(invoices.Select(i => i.UserId), _userService.Get);
-        Dictionary<Guid, SellerModel> sellers = await GetEach(invoices.Select(i => i.SellerId), _sellerService.Get);
-        Dictionary<Guid, CustomerModel> customers = await GetEach(invoices.Select(i => i.CustomerId), _customerService.Get);
+        List<UserModel> users = await _userService.Get(invoices.Select(i => i.UserId).Distinct().ToList());
+        List<SellerModel> sellers = await _sellerService.Get(invoices.Select(i => i.SellerId).Distinct().ToList());
+        List<CustomerModel> customers = await _customerService.Get(invoices.Select(i => i.CustomerId).Distinct().ToList());
 
-        return (invoices.Select(i => i.ToFull(users[i.UserId], sellers[i.SellerId], customers[i.CustomerId])).ToList(), totalCount, returnedPage);
-    }
+        Dictionary<Guid, UserModel> usersById = users.ToDictionary(u => u.Id);
+        Dictionary<Guid, SellerModel> sellersById = sellers.ToDictionary(s => s.Id);
+        Dictionary<Guid, CustomerModel> customersById = customers.ToDictionary(c => c.Id);
 
-    private static async Task<Dictionary<Guid, T>> GetEach<T>(IEnumerable<Guid> ids, Func<Guid, Task<T>> get)
-    {
-        Dictionary<Guid, T> valuesById = [];
-        foreach (Guid id in ids.Distinct())
-            valuesById[id] = await get(id);
-
-        return valuesById;
+        return (invoices.Select(i => i.ToFull(usersById[i.UserId], sellersById[i.SellerId], customersById[i.CustomerId])).ToList(), totalCount, returnedPage);
     }
 
     public async Task<Guid> Add(InvoiceModel invoiceData)
     {
-        await _userService.Get(invoiceData.UserId);
-
         CustomerModel customer = await Validate(invoiceData);
         invoiceData.SeriesId = customer.SeriesId;
         invoiceData.Status = InvoiceStatus.Created;
@@ -125,9 +120,8 @@ public class InvoiceService : IInvoiceService
         if (invoiceData.Status == InvoiceStatus.OverDue)
             throw new ValidationException("Overdue status cannot be set manually");
 
-        await GetStored(invoiceData.Id);
-
-        await _invoiceRepository.UpdateStatus(invoiceData.Id, invoiceData.Status);
+        if (!await _invoiceRepository.UpdateStatus(invoiceData.Id, invoiceData.Status))
+            throw new NotFoundException($"Invoice:{invoiceData.Id} not found");
     }
 
     public async Task<int> MarkOverdue(DateOnly today)
@@ -151,9 +145,8 @@ public class InvoiceService : IInvoiceService
 
     public async Task Delete(Guid id)
     {
-        await GetStored(id);
-
-        await _invoiceRepository.Delete(id);
+        if (!await _invoiceRepository.Delete(id))
+            throw new NotFoundException($"Invoice:{id} not found");
     }
 
     public async Task<(MemoryStream, string)> GeneratePDF(Guid id, Language languageCode, DocumentType documentType)

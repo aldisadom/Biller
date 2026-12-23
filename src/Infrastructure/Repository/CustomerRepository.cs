@@ -23,6 +23,15 @@ public class CustomerRepository : ICustomerRepository
         return await _dbConnection.QuerySingleOrDefaultAsync<CustomerEntity>(sql, new { id });
     }
 
+    public async Task<IEnumerable<CustomerEntity>> Get(List<Guid> ids)
+    {
+        string sql = @"SELECT c.*, s.name AS series_name FROM customers c
+                        JOIN series s ON s.id = c.series_id
+                        WHERE c.id = ANY(@Ids)";
+
+        return await _dbConnection.QueryAsync<CustomerEntity>(sql, new { ids });
+    }
+
     public async Task<(IEnumerable<CustomerEntity> Customers, int TotalCount, int Page)> Get(Guid? sellerId, int page, int pageSize)
     {
         string filter = @"WHERE (@SellerId IS NULL OR c.seller_id = @SellerId)";

@@ -61,6 +61,30 @@ public class SellerServiceTest
     }
 
     [Fact]
+    public async Task GetIds_GivenIds_ReturnsTheirSellers()
+    {
+        //Arrange
+        SellerEntity lannister = new() { Id = Guid.NewGuid(), CompanyName = "Lannister gold" };
+        SellerEntity tyrell = new() { Id = Guid.NewGuid(), CompanyName = "Tyrell roses" };
+        List<Guid> ids = [lannister.Id, tyrell.Id];
+
+        _sellerRepositoryMock.Setup(m => m.Get(ids))
+                        .ReturnsAsync([lannister, tyrell]);
+
+        //Act
+        List<SellerModel> sellerModels = await _sellerService.Get(ids);
+
+        //Assert
+        sellerModels.Should().BeEquivalentTo(new List<SellerModel>
+        {
+            new() { Id = lannister.Id, CompanyName = "Lannister gold" },
+            new() { Id = tyrell.Id, CompanyName = "Tyrell roses" }
+        });
+
+        _sellerRepositoryMock.Verify(m => m.Get(ids), Times.Once());
+    }
+
+    [Fact]
     public async Task GetForUser_GivenUsersSeller_ReturnsSeller()
     {
         //Arrange
