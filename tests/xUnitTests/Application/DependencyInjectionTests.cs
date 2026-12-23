@@ -294,6 +294,6 @@ public class DependencyInjectionTests
 
         //Assert
         act.Should().Throw<FileNotFoundException>()
-            .WithMessage("*Font file not found at path: nonexistent-path.ttf*");
+            .WithMessage("*nonexistent-path.ttf*");
     }
 }

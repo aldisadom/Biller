@@ -41,9 +41,9 @@ mirror its layout. The rules below win where older tests disagree.
 - One flat test class per class under test, named `<Class>Test`. No nested classes or `#region`s.
 - When a source file holds several classes, its single test file holds one top-level test class
   per class, in the same order as the source. For example,
-  `src/Application/Helpers/NumberToWords/NumberToWordsEN.cs` defines `NumberToWordsEN`,
-  `OnesToWordsEN`, … `MillionsToWordsEN`, so `NumberToWordsENTest.cs` holds `NumberToWordsENTest`,
-  `OnesToWordsENTest`, … `MillionsToWordsENTest`. Each class has its own mocks and constructor.
+  `src/Application/Helpers/NumberToWords/NumberToWordsEN.cs` defines `OnesToWordsEN`, …
+  `MillionsToWordsEN`, so `NumberToWordsENTest.cs` holds `OnesToWordsENTest`, …
+  `MillionsToWordsENTest`. Each class has its own mocks and constructor.
   Don't merge classes under test into one test class, and don't split them into extra files.
 - Shared mocks and the system under test are `private readonly` fields created in the constructor.
 - Names: `Method_GivenCondition_ExpectedResult`, e.g. `IsValidSellerId_GivenOtherSeller_ReturnsFalse`.

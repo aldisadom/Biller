@@ -2,11 +2,12 @@
 using BillerContracts.Responses;
 using Domain.Exceptions;
 using FluentValidation;
-using Newtonsoft.Json;
 using Npgsql;
 using System.Data.Common;
 using System.Net;
 using System.Security;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 
 namespace WebAPI.Middleware;
 
@@ -17,6 +18,9 @@ public class ErrorChecking
 {
     private readonly RequestDelegate _next;
     private readonly ILogger<ErrorChecking> _logger;
+
+    // The log keeps Lithuanian letters and quotes as they are, instead of \u escapes
+    private static readonly JsonSerializerOptions LogJsonOptions = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>
     /// 
@@ -48,7 +52,6 @@ public class ErrorChecking
                 UnauthorizedAccessException => new("Unauthorized", e.Message, HttpStatusCode.Unauthorized),
                 NotImplementedException => new("Not implemented", e.Message, HttpStatusCode.NotImplemented),
                 SecurityException => new("Authentication error", e.Message, HttpStatusCode.Unauthorized),
-                NullReferenceException => new("Null reference caught", e.Message, HttpStatusCode.NotFound),
                 ArgumentException => new("Argument is incorrect", e.Message, HttpStatusCode.BadRequest),
                 NotFoundException => new("Entity not found", e.Message, HttpStatusCode.NotFound),
                 PostgresException postgresException => PostgresError(postgresException),
@@ -84,9 +87,9 @@ public class ErrorChecking
 
         //client errors (4xx) are warnings, server errors get the stack trace
         if (context.Response.StatusCode >= 500)
-            _logger.LogError(e, "{Message}", JsonConvert.SerializeObject(errorMessage));
+            _logger.LogError(e, "{Message}", JsonSerializer.Serialize(errorMessage, LogJsonOptions));
         else
-            _logger.LogWarning("{Message}", JsonConvert.SerializeObject(errorMessage));
+            _logger.LogWarning("{Message}", JsonSerializer.Serialize(errorMessage, LogJsonOptions));
 
         ErrorResponse response = new()
         {

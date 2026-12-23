@@ -1,7 +1,6 @@
 ﻿using Application.Interfaces;
 using Application.MappingProfiles;
 using Application.Models;
-using BillerContracts.Enums;
 using BillerContracts.Requests.Series;
 using Domain.Entities;
 using Domain.Exceptions;
@@ -29,12 +28,9 @@ public class SeriesService : ISeriesService
         return seriesEntity.ToModel();
     }
 
-    public async Task<(IEnumerable<SeriesModel> Series, int TotalCount, int Page)> Get(SeriesGetRequest? query)
+    public async Task<(IEnumerable<SeriesModel> Series, int TotalCount, int Page)> Get(SeriesGetRequest query)
     {
-        int page = query?.Page ?? 1;
-        var pageSize = query?.PageSize ?? PageSize.p25;
-
-        var (seriesEntities, totalCount, returnedPage) = await _seriesRepository.Get(query?.SellerId, page, (int)pageSize);
+        var (seriesEntities, totalCount, returnedPage) = await _seriesRepository.Get(query.SellerId, query.Page, (int)query.PageSize);
 
         return (seriesEntities.Select(s => s.ToModel()), totalCount, returnedPage);
     }
@@ -52,7 +48,6 @@ public class SeriesService : ISeriesService
     public async Task<Guid> Add(SeriesModel series)
     {
         await _sellerService.Get(series.SellerId);
-        await CheckNameIsFree(series);
 
         SeriesEntity seriesEntity = series.ToEntity();
 
@@ -63,7 +58,6 @@ public class SeriesService : ISeriesService
     {
         SeriesModel stored = await Get(series.Id);
         series.SellerId = stored.SellerId;
-        await CheckNameIsFree(series);
 
         SeriesEntity seriesEntity = series.ToEntity();
 
@@ -82,17 +76,6 @@ public class SeriesService : ISeriesService
     {
         await Get(id);
 
-        if (await _seriesRepository.IsInUse(id))
-            throw new ValidationException($"Series id {id} is used by customers or invoices");
-
         await _seriesRepository.Delete(id);
-    }
-
-    private async Task CheckNameIsFree(SeriesModel series)
-    {
-        SeriesEntity? sameName = await _seriesRepository.GetByName(series.SellerId, series.Name);
-
-        if (sameName is not null && sameName.Id != series.Id)
-            throw new ValidationException($"Series {series.Name} already exists for seller id {series.SellerId}");
     }
 }

@@ -1,7 +1,6 @@
 ﻿using Application.Interfaces;
 using Application.MappingProfiles;
 using Application.Models;
-using BillerContracts.Enums;
 using BillerContracts.Requests.User;
 using Domain.Entities;
 using Domain.Exceptions;
@@ -48,12 +47,9 @@ public class UserService : IUserService
         return userEntities.Select(u => u.ToModel()).ToList();
     }
 
-    public async Task<(IEnumerable<UserModel> Users, int TotalCount, int Page)> Get(UserGetRequest? query)
+    public async Task<(IEnumerable<UserModel> Users, int TotalCount, int Page)> Get(UserGetRequest query)
     {
-        int page = query?.Page ?? 1;
-        var pageSize = query?.PageSize ?? PageSize.p25;
-
-        var (userEntities, totalCount, returnedPage) = await _userRepository.Get(page, (int)pageSize);
+        var (userEntities, totalCount, returnedPage) = await _userRepository.Get(query.Page, (int)query.PageSize);
 
         return (userEntities.Select(u => u.ToModel()), totalCount, returnedPage);
     }

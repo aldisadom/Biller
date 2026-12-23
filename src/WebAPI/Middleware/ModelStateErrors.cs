@@ -1,11 +1,10 @@
-using BillerContracts.Responses;
+using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
-using Newtonsoft.Json;
 
 namespace WebAPI.Middleware;
 
 /// <summary>
-/// Model binding errors answered and logged like the validation errors in <see cref="ErrorChecking"/>
+/// Model binding errors, thrown so <see cref="ErrorChecking"/> answers and logs them like the other validation errors
 /// </summary>
 public static class ModelStateErrors
 {
@@ -15,25 +14,16 @@ public static class ModelStateErrors
     public const string InvalidInputMessage = "The input was not valid.";
 
     /// <summary>
-    /// 400 with "Validation failure" and every binding error, one per line
+    /// Throws a <see cref="ValidationException"/> with every binding error, one per line
     /// </summary>
     /// <param name="context">action whose model state is invalid</param>
-    /// <returns></returns>
-    public static IActionResult ToErrorResponse(ActionContext context)
+    /// <returns>never returns</returns>
+    public static IActionResult ThrowValidationException(ActionContext context)
     {
         IEnumerable<string> errors = context.ModelState.Values
             .SelectMany(v => v.Errors)
             .Select(e => string.IsNullOrEmpty(e.ErrorMessage) ? InvalidInputMessage : e.ErrorMessage);
 
-        ErrorResponse response = new()
-        {
-            Message = "Validation failure",
-            ExtendedMessage = string.Join(Environment.NewLine, errors)
-        };
-
-        ILogger logger = context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ModelStateErrors));
-        logger.LogError("{Message}", JsonConvert.SerializeObject(response));
-
-        return new BadRequestObjectResult(response);
+        throw new ValidationException(string.Join(Environment.NewLine, errors));
     }
 }

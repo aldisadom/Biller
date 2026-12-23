@@ -21,6 +21,7 @@ public class InvoiceControllerTest
     private readonly Mock<IValidator<InvoiceGenerateRequest>> _validatorGenerateMock;
     private readonly Mock<IValidator<InvoiceUpdateRequest>> _validatorUpdateMock;
     private readonly Mock<IValidator<InvoiceGetRequest>> _validatorGetMock;
+    private readonly Mock<IValidator<InvoiceUpdateStatusRequest>> _validatorUpdateStatusMock;
     private readonly InvoiceController _invoiceController;
     private readonly Guid _userId = Guid.NewGuid();
     private readonly Guid _sellerId = Guid.NewGuid();
@@ -33,13 +34,15 @@ public class InvoiceControllerTest
         _validatorGenerateMock = new Mock<IValidator<InvoiceGenerateRequest>>(MockBehavior.Strict);
         _validatorUpdateMock = new Mock<IValidator<InvoiceUpdateRequest>>(MockBehavior.Strict);
         _validatorGetMock = new Mock<IValidator<InvoiceGetRequest>>(MockBehavior.Strict);
+        _validatorUpdateStatusMock = new Mock<IValidator<InvoiceUpdateStatusRequest>>(MockBehavior.Strict);
 
         _invoiceController = new InvoiceController(
             _invoiceServiceMock.Object,
             _validatorAddMock.Object,
             _validatorGenerateMock.Object,
             _validatorUpdateMock.Object,
-            _validatorGetMock.Object);
+            _validatorGetMock.Object,
+            _validatorUpdateStatusMock.Object);
     }
 
     private InvoiceModelFull CreateInvoice() => new()
@@ -205,6 +208,8 @@ public class InvoiceControllerTest
             Status = InvoiceStatus.Payed
         };
 
+        _validatorUpdateStatusMock.Setup(v => v.Validate(request))
+            .Returns(new ValidationResult());
         _invoiceServiceMock.Setup(s => s.UpdateStatus(request))
             .Returns(Task.CompletedTask);
 
@@ -214,6 +219,8 @@ public class InvoiceControllerTest
         //Assert
         actionResult.Should().BeOfType<NoContentResult>();
 
+        _validatorUpdateStatusMock.Verify(v => v.Validate(request), Times.Once());
+        _validatorUpdateStatusMock.VerifyNoOtherCalls();
         _invoiceServiceMock.Verify(s => s.UpdateStatus(request), Times.Once());
         _invoiceServiceMock.VerifyNoOtherCalls();
     }
@@ -305,6 +312,26 @@ public class InvoiceControllerTest
 
         _validatorUpdateMock.Verify(v => v.Validate(request), Times.Once());
         _validatorUpdateMock.VerifyNoOtherCalls();
+        _invoiceServiceMock.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UpdateStatus_GivenInvalidRequest_ThrowsValidationException()
+    {
+        //Arrange
+        var request = new InvoiceUpdateStatusRequest();
+
+        _validatorUpdateStatusMock.Setup(v => v.Validate(request))
+            .Returns(new ValidationResult([new ValidationFailure(nameof(request.Status), "invalid value")]));
+
+        //Act
+        Func<Task> act = () => _invoiceController.UpdateStatus(request);
+
+        //Assert
+        await act.Should().ThrowAsync<ValidationException>();
+
+        _validatorUpdateStatusMock.Verify(v => v.Validate(request), Times.Once());
+        _validatorUpdateStatusMock.VerifyNoOtherCalls();
         _invoiceServiceMock.VerifyNoOtherCalls();
     }
 

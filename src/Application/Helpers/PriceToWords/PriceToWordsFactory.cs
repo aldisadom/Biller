@@ -21,7 +21,7 @@ namespace Application.Helpers.PriceToWords
                     ThousandsToWordsLT thousandsToWords = new(hundredsToWords);
                     MillionsToWordsLT millionsToWords = new(hundredsToWords, thousandsToWords);
 
-                    return new PriceToWords(new NumberToWordsLT(onesToWords, tensToWords, hundredsToWords, thousandsToWords, millionsToWords));
+                    return new PriceToWords(millionsToWords);
                 case Language.EN:
                     OnesToWordsEN onesToWordsEN = new();
                     TensToWordsEN tensToWordsEN = new(onesToWordsEN);
@@ -29,7 +29,7 @@ namespace Application.Helpers.PriceToWords
                     ThousandsToWordsEN thousandsToWordsEN = new(hundredsToWordsEN);
                     MillionsToWordsEN millionsToWordsEN = new(hundredsToWordsEN, thousandsToWordsEN);
 
-                    return new PriceToWords(new NumberToWordsEN(onesToWordsEN, tensToWordsEN, hundredsToWordsEN, thousandsToWordsEN, millionsToWordsEN));
+                    return new PriceToWords(millionsToWordsEN);
                 default:
                     throw new NotSupportedException($"Language {languageCode} is not supported");
             }

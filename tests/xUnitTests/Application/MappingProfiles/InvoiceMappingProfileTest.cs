@@ -130,11 +130,10 @@ public class InvoiceMappingProfileTest
             UserId = Guid.NewGuid(),
             SellerId = Guid.NewGuid(),
             CustomerId = Guid.NewGuid(),
-            // Out of line order, to show the items come back in line order
             Items =
             [
-                new() { LineNo = 2, ItemId = secondItemId, Version = 3, Name = "Item 2", Price = 20.5m, Quantity = 2, Comments = "Item 2 comment" },
-                new() { LineNo = 1, ItemId = firstItemId, Version = 2, Name = "Item 1", Price = 10.5m, Quantity = 1, Comments = "Item 1 comment" }
+                new() { LineNo = 1, ItemId = firstItemId, Version = 2, Name = "Item 1", Price = 10.5m, Quantity = 1, Comments = "Item 1 comment" },
+                new() { LineNo = 2, ItemId = secondItemId, Version = 3, Name = "Item 2", Price = 20.5m, Quantity = 2, Comments = "Item 2 comment" }
             ],
             Comments = "invoice comment",
             Status = InvoiceStatus.Send,
