@@ -132,6 +132,7 @@ public class InvoiceController : ControllerBase
     /// <summary>
     /// Update invoice
     /// </summary>
+    /// <remarks>Sets the status back to Created: the edited invoice has to be sent again. A Payed invoice stays Payed.</remarks>
     /// <param name="invoice">invoice data to update</param>
     /// <returns></returns>
     [HttpPut]

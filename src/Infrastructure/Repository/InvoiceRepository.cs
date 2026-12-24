@@ -133,7 +133,7 @@ public class InvoiceRepository : IInvoiceRepository
     {
         string sql = @"WITH inv AS (
                             UPDATE invoices
-                            SET created_date=@CreatedDate, due_date=@DueDate, comments=@Comments
+                            SET created_date=@CreatedDate, due_date=@DueDate, comments=@Comments, status=@Status
                             WHERE id=@Id
                             RETURNING id
                         ),
@@ -154,7 +154,8 @@ public class InvoiceRepository : IInvoiceRepository
             invoice.Id,
             invoice.CreatedDate,
             invoice.DueDate,
-            invoice.Comments
+            invoice.Comments,
+            invoice.Status
         }));
     }
 

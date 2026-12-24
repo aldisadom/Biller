@@ -96,7 +96,8 @@ public class InvoiceService : IInvoiceService
             throw new ValidationException($"Invoice id {invoiceData.Id} can't be moved to another customer");
 
         invoiceData.UserId = invoice.UserId;
-        invoiceData.Status = invoice.Status;
+        // An edited invoice has to be sent again, but a paid one stays paid
+        invoiceData.Status = invoice.Status == InvoiceStatus.Payed ? InvoiceStatus.Payed : InvoiceStatus.Created;
         invoiceData.SeriesId = invoice.SeriesId;
         invoiceData.SeriesName = invoice.SeriesName;
         invoiceData.InvoiceNumber = invoice.InvoiceNumber;

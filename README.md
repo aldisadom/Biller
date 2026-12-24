@@ -125,6 +125,7 @@ Docker Compose runs the API with `ASPNETCORE_ENVIRONMENT=LocalDocker`, so the se
 Ports, database name and credentials are in `docker-compose.yml`.
 
 Invoices that are past their due date become overdue when the API starts and every day at 03:00 UTC.
+Editing an invoice sets its status back to Created, except a Payed one.
 
 ## Where things go
 

@@ -69,7 +69,7 @@ notification will build on them, so the issue's description is rewritten (below)
 - None blocking. BIL-90 (ReOpened) touches `InvoiceService` and `InvoiceRepository` too; whichever
   merges second resolves small conflicts.
 
-## Step 1: Biller
+## Step 1: Biller (done)
 
 - `InvoiceService.Update`, in place of `invoiceData.Status = invoice.Status;`:
 
@@ -86,7 +86,7 @@ notification will build on them, so the issue's description is rewritten (below)
 - `docs/README_lt.md:135`, the same: "Redaguota sąskaita vėl tampa sukurta (Created), išskyrus
   apmokėtą (Payed)."
 
-## Step 2: Unit tests (`_write-tests`)
+## Step 2: Unit tests (`_write-tests`) (done; both fail with the rule undone; coverage 95.8 / 91.5)
 
 - Rename `Update_GivenValidInvoice_KeepsStoredUserStatusSeriesAndNumberAndSavesRequestedVersions`
   to `Update_GivenValidInvoice_SetsStatusCreatedKeepsStoredUserSeriesAndNumberAndSavesRequestedVersions`:
@@ -97,18 +97,18 @@ notification will build on them, so the issue's description is rewritten (below)
 - Coverage (`run-coverage.sh`, Release): one new branch pair, both covered; compare with the
   minimums + 1 (95.8 / 91.5).
 
-## Step 3: Integration tests (BillioIntegrationTest, same branch name)
+## Step 3: Integration tests (BillioIntegrationTest, same branch name) (done)
 
 - `InvoiceStatusChangeTestModel` gets `StatusAfterEdit`: payed→send and send→created expect
   `Created`, send→payed expects `Payed`.
 - `InvoiceStatusUpdate_Valid_Success`: after the edit, assert `StatusAfterEdit`; the comment becomes
   "Editing sets an unpaid invoice back to Created".
 
-## Step 4: BillerFrontEnd (same branch name; nothing else)
+## Step 4: BillerFrontEnd (same branch name; nothing else) (done)
 
 - `src/FrontEnd/Components/Pages/Invoice/Invoices_add.razor:254`: `AddDays(7)` → `AddDays(14)`.
 
-## Verification
+## Verification (done: the add page proposes 2027-01-07 on 2026-12-24; integration 3 × 295 passed)
 
 1. `build.sh` and `run-coverage.sh` (Release) in Biller; `build.sh BillioIntegrationTest`;
    `build.sh BillerFrontEnd`.
