@@ -169,7 +169,7 @@ public class InvoiceRepository : IInvoiceRepository
         return await _dbConnection.ExecuteAsync(sql, new { Id = id, Status = status }) != 0;
     }
 
-    // Safe to repeat: it changes only Created and Send invoices, and nothing here sets them back.
+    // Safe to repeat: it changes only Created and Send invoices, and a second run changes nothing more.
     // The statuses are parameters, so renumbering the enum changes only C#.
     public async Task<int> MarkOverdue(DateTime today)
     {
