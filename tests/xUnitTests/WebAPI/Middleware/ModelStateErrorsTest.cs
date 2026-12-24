@@ -1,56 +1,33 @@
-using BillerContracts.Responses;
 using AwesomeAssertions;
+using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Moq;
 using WebAPI.Middleware;
-using xUnitTests.Helpers;
 
 namespace xUnitTests.WebAPI.Middleware;
 
 public class ModelStateErrorsTest
 {
-    private readonly Mock<ILogger> _loggerMock = new(MockBehavior.Strict);
-    private readonly Mock<ILoggerFactory> _loggerFactoryMock = new(MockBehavior.Strict);
-
-    public ModelStateErrorsTest()
-    {
-        _loggerFactoryMock.Setup(f => f.CreateLogger(typeof(ModelStateErrors).FullName!))
-            .Returns(_loggerMock.Object);
-        _loggerMock.SetupLog(LogLevel.Error);
-    }
-
     [Fact]
-    public void ToErrorResponse_GivenOneError_ReturnsBadRequestWithItsMessage()
+    public void ThrowValidationException_GivenOneError_ThrowsItsMessage()
     {
         //Arrange
         var modelState = new ModelStateDictionary();
         modelState.AddModelError("PageSize", "The value '7' is invalid.");
 
         //Act
-        var actionResult = ModelStateErrors.ToErrorResponse(CreateContext(modelState));
+        Action act = () => ModelStateErrors.ThrowValidationException(CreateContext(modelState));
 
         //Assert
-        actionResult.Should().BeOfType<BadRequestObjectResult>()
-            .Which.Value.Should().BeEquivalentTo(new ErrorResponse
-            {
-                Message = "Validation failure",
-                ExtendedMessage = "The value '7' is invalid."
-            });
-
-        _loggerMock.Verify(l => l.Log(LogLevel.Error, It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((v, _) => v.ToString()!.Contains("The value '7' is invalid.")),
-            null, It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once());
-        _loggerMock.VerifyNoOtherCalls();
+        act.Should().Throw<ValidationException>()
+            .Which.Message.Should().Be("The value '7' is invalid.");
     }
 
     [Fact]
-    public void ToErrorResponse_GivenSeveralErrors_ReturnsOnePerLine()
+    public void ThrowValidationException_GivenSeveralErrors_ThrowsOnePerLine()
     {
         //Arrange
         var modelState = new ModelStateDictionary();
@@ -58,42 +35,30 @@ public class ModelStateErrorsTest
         modelState.AddModelError("PageSize", "The value '7' is invalid.");
 
         //Act
-        var actionResult = ModelStateErrors.ToErrorResponse(CreateContext(modelState));
+        Action act = () => ModelStateErrors.ThrowValidationException(CreateContext(modelState));
 
         //Assert
-        actionResult.Should().BeOfType<BadRequestObjectResult>()
-            .Which.Value.Should().BeEquivalentTo(new ErrorResponse
-            {
-                Message = "Validation failure",
-                ExtendedMessage = $"The value 'abc' is not valid for Page.{Environment.NewLine}The value '7' is invalid."
-            });
+        act.Should().Throw<ValidationException>()
+            .Which.Message.Should().Be($"The value 'abc' is not valid for Page.{Environment.NewLine}The value '7' is invalid.");
     }
 
     [Fact]
-    public void ToErrorResponse_GivenErrorWithOnlyException_HidesExceptionText()
+    public void ThrowValidationException_GivenErrorWithOnlyException_HidesExceptionText()
     {
         //Arrange
         var modelState = new ModelStateDictionary();
         modelState.AddModelError("Body", new InvalidOperationException("Converter failed at Biller.Internal"), new EmptyModelMetadataProvider().GetMetadataForType(typeof(string)));
 
         //Act
-        var actionResult = ModelStateErrors.ToErrorResponse(CreateContext(modelState));
+        Action act = () => ModelStateErrors.ThrowValidationException(CreateContext(modelState));
 
         //Assert
-        actionResult.Should().BeOfType<BadRequestObjectResult>()
-            .Which.Value.Should().BeEquivalentTo(new ErrorResponse
-            {
-                Message = "Validation failure",
-                ExtendedMessage = "The input was not valid."
-            });
+        act.Should().Throw<ValidationException>()
+            .Which.Message.Should().Be("The input was not valid.");
     }
 
-    private ActionContext CreateContext(ModelStateDictionary modelState)
+    private static ActionContext CreateContext(ModelStateDictionary modelState)
     {
-        var services = new ServiceCollection()
-            .AddSingleton(_loggerFactoryMock.Object)
-            .BuildServiceProvider();
-
-        return new(new DefaultHttpContext { RequestServices = services }, new RouteData(), new ActionDescriptor(), modelState);
+        return new(new DefaultHttpContext(), new RouteData(), new ActionDescriptor(), modelState);
     }
 }

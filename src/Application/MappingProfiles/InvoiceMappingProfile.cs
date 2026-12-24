@@ -18,7 +18,7 @@ public static class InvoiceModelExtensions
             SeriesId = from.SeriesId,
             SeriesName = from.SeriesName,
             InvoiceNumber = from.InvoiceNumber,
-            Items = from.Items.OrderBy(ii => ii.LineNo).Select(ii => ii.ToInvoiceItemModel()).ToList(),
+            Items = from.Items.Select(ii => ii.ToInvoiceItemModel()).ToList(),
             Comments = from.Comments,
             Status = from.Status,
             CreatedDate = DateOnly.FromDateTime(from.CreatedDate),

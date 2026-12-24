@@ -145,18 +145,17 @@ public class CustomerServiceTest
         _customerRepositoryMock.Verify(m => m.Get(id), Times.Once());
     }
 
-    public static IEnumerable<TheoryDataRow<CustomerGetRequest?, Guid?, int, int>> GetQueryTestData()
+    public static IEnumerable<TheoryDataRow<CustomerGetRequest, Guid?, int, int>> GetQueryTestData()
     {
         Guid sellerId = Guid.NewGuid();
 
-        yield return new(null, null, 1, 25) { Label = "no query reads the first 25 customers of all sellers" };
         yield return new(new CustomerGetRequest(), null, 1, 25) { Label = "empty query reads the first 25 customers of all sellers" };
         yield return new(new CustomerGetRequest { SellerId = sellerId, Page = 2, PageSize = PageSize.p50 }, sellerId, 2, 50) { Label = "seller filter and paging are passed to the repository" };
     }
 
     [Theory]
     [MemberData(nameof(GetQueryTestData))]
-    public async Task Get_GivenQuery_PassesFilterToRepository(CustomerGetRequest? query, Guid? sellerId, int page, int pageSize)
+    public async Task Get_GivenQuery_PassesFilterToRepository(CustomerGetRequest query, Guid? sellerId, int page, int pageSize)
     {
         //Arrange
         List<CustomerEntity> customerEntities = [new() { Id = Guid.NewGuid() }, new() { Id = Guid.NewGuid() }];

@@ -1,6 +1,6 @@
 ﻿using BillerContracts.Enums;
 using BillerContracts.Requests.Invoice;
-using AwesomeAssertions;
+using FluentValidation.TestHelper;
 using Validators.Invoice;
 
 namespace xUnitTests.Validators.Invoice;
@@ -16,11 +16,10 @@ public class InvoiceGenerateValidatorTest
         var request = new InvoiceGenerateRequest { Id = Guid.Empty };
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.Id));
+        validationResult.ShouldHaveValidationErrorFor(r => r.Id).Only();
     }
 
     [Theory]
@@ -34,10 +33,10 @@ public class InvoiceGenerateValidatorTest
         var request = new InvoiceGenerateRequest { Id = Guid.NewGuid(), LanguageCode = languageCode, DocumentType = documentType };
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
@@ -47,11 +46,10 @@ public class InvoiceGenerateValidatorTest
         var request = new InvoiceGenerateRequest { Id = Guid.NewGuid(), LanguageCode = (Language)999 };
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.LanguageCode));
+        validationResult.ShouldHaveValidationErrorFor(r => r.LanguageCode).Only();
     }
 
     [Fact]
@@ -61,10 +59,9 @@ public class InvoiceGenerateValidatorTest
         var request = new InvoiceGenerateRequest { Id = Guid.NewGuid(), DocumentType = (DocumentType)999 };
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.DocumentType));
+        validationResult.ShouldHaveValidationErrorFor(r => r.DocumentType).Only();
     }
 }

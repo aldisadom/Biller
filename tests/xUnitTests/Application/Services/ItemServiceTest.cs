@@ -375,12 +375,11 @@ public class ItemServiceTest
         _itemRepositoryMock.Verify(m => m.RemoveCustomer(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never());
     }
 
-    public static IEnumerable<TheoryDataRow<ItemGetRequest?, Guid?, Guid?, int, int>> GetQueryTestData()
+    public static IEnumerable<TheoryDataRow<ItemGetRequest, Guid?, Guid?, int, int>> GetQueryTestData()
     {
         Guid sellerId = Guid.NewGuid();
         Guid customerId = Guid.NewGuid();
 
-        yield return new(null, null, null, 1, 25) { Label = "no query reads the first 25 items of all sellers" };
         yield return new(new ItemGetRequest(), null, null, 1, 25) { Label = "empty query reads the first 25 items of all sellers" };
         yield return new(new ItemGetRequest { SellerId = sellerId }, sellerId, null, 1, 25) { Label = "seller filter is passed to the repository" };
         yield return new(new ItemGetRequest { CustomerId = customerId }, null, customerId, 1, 25) { Label = "customer filter is passed to the repository" };
@@ -389,7 +388,7 @@ public class ItemServiceTest
 
     [Theory]
     [MemberData(nameof(GetQueryTestData))]
-    public async Task Get_GivenQuery_PassesFilterToRepository(ItemGetRequest? query, Guid? sellerId, Guid? customerId, int page, int pageSize)
+    public async Task Get_GivenQuery_PassesFilterToRepository(ItemGetRequest query, Guid? sellerId, Guid? customerId, int page, int pageSize)
     {
         //Arrange
         List<ItemEntity> itemEntities = [new() { Id = Guid.NewGuid() }, new() { Id = Guid.NewGuid() }];

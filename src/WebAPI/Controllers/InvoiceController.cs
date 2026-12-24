@@ -25,6 +25,7 @@ public class InvoiceController : ControllerBase
     private readonly IValidator<InvoiceGenerateRequest> _validatorGenerate;
     private readonly IValidator<InvoiceUpdateRequest> _validatorUpdate;
     private readonly IValidator<InvoiceGetRequest> _validatorGet;
+    private readonly IValidator<InvoiceUpdateStatusRequest> _validatorUpdateStatus;
 
     /// <summary>
     /// Constructor
@@ -34,15 +35,18 @@ public class InvoiceController : ControllerBase
     /// <param name="validatorGenerate"></param>
     /// <param name="validatorUpdate"></param>
     /// <param name="validatorGet"></param>
+    /// <param name="validatorUpdateStatus"></param>
     public InvoiceController(IInvoiceService invoiceService,
         IValidator<InvoiceAddRequest> validatorAdd, IValidator<InvoiceGenerateRequest> validatorGenerate,
-        IValidator<InvoiceUpdateRequest> validatorUpdate, IValidator<InvoiceGetRequest> validatorGet)
+        IValidator<InvoiceUpdateRequest> validatorUpdate, IValidator<InvoiceGetRequest> validatorGet,
+        IValidator<InvoiceUpdateStatusRequest> validatorUpdateStatus)
     {
         _invoiceService = invoiceService;
         _validatorAdd = validatorAdd;
         _validatorGenerate = validatorGenerate;
         _validatorUpdate = validatorUpdate;
         _validatorGet = validatorGet;
+        _validatorUpdateStatus = validatorUpdateStatus;
     }
 
     /// <summary>
@@ -168,6 +172,7 @@ public class InvoiceController : ControllerBase
     [SwaggerRequestExample(typeof(InvoiceUpdateStatusRequest), typeof(InvoiceUpdateStatusRequestExample))]
     public async Task<IActionResult> UpdateStatus(InvoiceUpdateStatusRequest invoice)
     {
+        _validatorUpdateStatus.CheckValidation(invoice);
         await _invoiceService.UpdateStatus(invoice);
 
         return NoContent();

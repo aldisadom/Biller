@@ -34,22 +34,6 @@ public class SeriesRepository : ISeriesRepository
         return await _dbConnection.QueryPage<SeriesEntity>(dataSql, countSql, new { SellerId = sellerId }, page, pageSize);
     }
 
-    public async Task<SeriesEntity?> GetByName(Guid sellerId, string name)
-    {
-        string sql = @"SELECT * FROM series
-                        WHERE seller_id=@SellerId AND name=@Name";
-
-        return await _dbConnection.QuerySingleOrDefaultAsync<SeriesEntity>(sql, new { sellerId, name });
-    }
-
-    public async Task<bool> IsInUse(Guid id)
-    {
-        string sql = @"SELECT EXISTS (SELECT 1 FROM customers WHERE series_id=@Id)
-                        OR EXISTS (SELECT 1 FROM invoices WHERE series_id=@Id)";
-
-        return await _dbConnection.ExecuteScalarAsync<bool>(sql, new { id });
-    }
-
     public async Task<Guid> Add(SeriesEntity series)
     {
         string sql = @"INSERT INTO series

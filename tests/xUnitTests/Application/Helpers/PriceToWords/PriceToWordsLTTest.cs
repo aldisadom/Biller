@@ -8,13 +8,13 @@ namespace xUnitTests.Application.Helpers.PriceToWords;
 public class PriceToWordsLTTest
 {
     private readonly global::Application.Helpers.PriceToWords.PriceToWords _priceToWords;
-    private readonly Mock<INumberToWords> _numberToWordsMock;
+    private readonly Mock<IMillionsToWords> _millionsToWordsMock;
 
     public PriceToWordsLTTest()
     {
-        _numberToWordsMock = new Mock<INumberToWords>(MockBehavior.Strict);
+        _millionsToWordsMock = new Mock<IMillionsToWords>(MockBehavior.Strict);
 
-        _priceToWords = new global::Application.Helpers.PriceToWords.PriceToWords(_numberToWordsMock.Object);
+        _priceToWords = new global::Application.Helpers.PriceToWords.PriceToWords(_millionsToWordsMock.Object);
     }
 
     [Theory]
@@ -25,7 +25,7 @@ public class PriceToWordsLTTest
     public void Decode_GivenPrice_ReturnsWords(decimal number, int euros, string expected)
     {
         //Arrange
-        _numberToWordsMock.Setup(x => x.MillionsSplit(euros))
+        _millionsToWordsMock.Setup(x => x.MillionsSplit(euros))
             .Returns($"[MockNumber{euros}]");
 
         //Act
@@ -33,6 +33,6 @@ public class PriceToWordsLTTest
 
         //Assert
         words.Should().Be(expected);
-        _numberToWordsMock.Verify(x => x.MillionsSplit(euros), Times.Once());
+        _millionsToWordsMock.Verify(x => x.MillionsSplit(euros), Times.Once());
     }
 }

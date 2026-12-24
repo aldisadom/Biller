@@ -49,13 +49,10 @@ public class InvoiceService : IInvoiceService
         return invoice.ToFull(user, seller, customer);
     }
 
-    public async Task<(IEnumerable<InvoiceModelFull> Invoices, int TotalCount, int Page)> Get(InvoiceGetRequest? query)
+    public async Task<(IEnumerable<InvoiceModelFull> Invoices, int TotalCount, int Page)> Get(InvoiceGetRequest query)
     {
-        int page = query?.Page ?? 1;
-        var pageSize = query?.PageSize ?? PageSize.p25;
-
         var (invoiceEntities, totalCount, returnedPage) = await _invoiceRepository.Get(
-            query?.UserId, query?.SellerId, query?.CustomerId, page, (int)pageSize);
+            query.UserId, query.SellerId, query.CustomerId, query.Page, (int)query.PageSize);
 
         List<InvoiceModel> invoices = invoiceEntities.Select(i => i.ToModel()).ToList();
         if (invoices.Count == 0)
@@ -114,9 +111,6 @@ public class InvoiceService : IInvoiceService
 
     public async Task UpdateStatus(InvoiceUpdateStatusRequest invoiceData)
     {
-        if (!Enum.IsDefined(typeof(InvoiceStatus), invoiceData.Status))
-            throw new ValidationException($"Invalid invoice status: {invoiceData.Status}");
-
         if (invoiceData.Status == InvoiceStatus.OverDue)
             throw new ValidationException("Overdue status cannot be set manually");
 

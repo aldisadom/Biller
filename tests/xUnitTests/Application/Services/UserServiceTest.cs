@@ -156,16 +156,15 @@ public class UserServiceTest
         _userRepositoryMock.Verify(m => m.Get(ids), Times.Once());
     }
 
-    public static IEnumerable<TheoryDataRow<UserGetRequest?, int, int>> GetQueryTestData()
+    public static IEnumerable<TheoryDataRow<UserGetRequest, int, int>> GetQueryTestData()
     {
-        yield return new(null, 1, 25) { Label = "no query reads the first 25 users" };
         yield return new(new UserGetRequest(), 1, 25) { Label = "empty query reads the first 25 users" };
         yield return new(new UserGetRequest { Page = 2, PageSize = PageSize.p50 }, 2, 50) { Label = "paging is passed to the repository" };
     }
 
     [Theory]
     [MemberData(nameof(GetQueryTestData))]
-    public async Task Get_GivenQuery_PassesPagingToRepository(UserGetRequest? query, int page, int pageSize)
+    public async Task Get_GivenQuery_PassesPagingToRepository(UserGetRequest query, int page, int pageSize)
     {
         //Arrange
         List<UserEntity> userEntities = [new() { Id = Guid.NewGuid() }, new() { Id = Guid.NewGuid() }];

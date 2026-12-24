@@ -13,7 +13,7 @@ A language touches five places, all keyed by `BillerContracts.Enums.Language`:
 |---|---|---|
 | 1 | Enum value: ISO 3166-1 alpha-2 code (e.g. `LV`) | BillerContracts package (`Contracts/Enums/Language.cs`); release it as in `_add-api-feature` section 1. Append at the end |
 | 2 | Labels | `src/Application/Helpers/Invoice/InvoiceTexts<LANG>.cs`: `readonly struct` implementing `IInvoiceTexts` |
-| 3 | Number → words | `src/Application/Helpers/NumberToWords/NumberToWords<LANG>.cs`: `OnesToWords`, `TensToWords`, `HundredsToWords`, `ThousandsToWords`, `MillionsToWords` + `NumberToWords<LANG>` façade |
+| 3 | Number → words | `src/Application/Helpers/NumberToWords/NumberToWords<LANG>.cs`: `OnesToWords`, `TensToWords`, `HundredsToWords`, `ThousandsToWords`, `MillionsToWords` (`PriceToWords` takes the last one) |
 | 4 | Wiring | `PriceToWordsFactory.GetConverter` (builds the chain) and `InvoiceDocumentFactory.GetTexts` |
 | 5 | Tests | `tests/xUnitTests/Application/Helpers/NumberToWords/NumberToWords<LANG>Test.cs`, `PriceToWords/PriceToWords<LANG>Test.cs`, plus `[InlineData(Language.<LANG>)]` in `PriceToWordsFactoryTest` |
 
@@ -24,7 +24,7 @@ A language touches five places, all keyed by `BillerContracts.Enums.Language`:
 `UA`, `GR`. It is the country code, not the ISO 639-1 language code. These often differ, for
 example Estonian is `EE` (not `ET`), Czech `CZ` (not `CS`), Swedish `SE` (not `SV`), Danish
 `DK` (not `DA`), Ukrainian `UA` (not `UK`), and Greek `GR` (not `EL`). Use the same code in
-the enum, the `InvoiceTexts<LANG>` / `NumberToWords<LANG>` / `*ToWords<LANG>` class names, and the
+the enum, the `InvoiceTexts<LANG>` / `*ToWords<LANG>` class names, the `NumberToWords<LANG>.cs` file name, and the
 test class names.
 
 The existing `EN` predates this rule and isn't a 3166-1 code (it would be `GB` or `US`). Leave it
@@ -72,7 +72,7 @@ Add the case to both switches. The `_ => throw NotSupportedException` default mu
 
 ## 5. Tests: be generous
 
-Follow the `_write-tests` skill for test conventions. Mirror `NumberToWordsLTTest` /
+Follow the `_write-tests` skill for test conventions. Mirror `NumberToWordsLTTest.cs` /
 `PriceToWordsLTTest`, with dozens of `[InlineData]` rows, not a handful.
 Cover at least: 0, 1, 2, 5, 10, 11, 12, 19, 20, 21, 22, 99, 100, 101, 111, 200, 999, 1 000, 1 001, 2 000,
 5 000, 11 000, 21 000, 100 000, 999 999, 1 000 000, 1 000 001, 2 000 000, 21 000 000,

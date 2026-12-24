@@ -87,22 +87,24 @@ public static class FontCharacterReader
 
             for (int codePoint = start; codePoint <= end && codePoint < 0xFFFF; codePoint++)
             {
-                int glyph;
-                if (rangeOffset == 0)
-                {
-                    glyph = (codePoint + delta) & 0xFFFF;
-                }
-                else
-                {
-                    glyph = U16(table, rangeOffsetAt + rangeOffset + 2 * (codePoint - start));
-                    if (glyph != 0)
-                        glyph = (glyph + delta) & 0xFFFF;
-                }
-
-                if (glyph != 0)
+                if (Format4Glyph(table, codePoint, start, delta, rangeOffsetAt, rangeOffset) != 0)
                     codePoints.Add(codePoint);
             }
         }
+    }
+
+    // The glyph id of a code point in a format 4 segment: the code point plus delta, or, with a range
+    // offset, the glyph id array's entry plus delta; 0 is the missing glyph
+    private static int Format4Glyph(ReadOnlySpan<byte> table, int codePoint, int start, int delta, int rangeOffsetAt, int rangeOffset)
+    {
+        if (rangeOffset == 0)
+            return (codePoint + delta) & 0xFFFF;
+
+        int glyph = U16(table, rangeOffsetAt + rangeOffset + 2 * (codePoint - start));
+        if (glyph == 0)
+            return 0;
+
+        return (glyph + delta) & 0xFFFF;
     }
 
     // Groups of [start, end] whose glyph ids count up from the group's first glyph id

@@ -4,16 +4,16 @@ namespace Application.Helpers.PriceToWords;
 
 public class PriceToWords : IPriceToWords
 {
-    private readonly INumberToWords _numberToWords;
+    private readonly IMillionsToWords _millionsToWords;
 
-    public PriceToWords(INumberToWords numberToWords)
+    public PriceToWords(IMillionsToWords millionsToWords)
     {
-        _numberToWords = numberToWords;
+        _millionsToWords = millionsToWords;
     }
 
     public string Decode(decimal price)
     {
-        string euros = _numberToWords.MillionsSplit((int)price);
+        string euros = _millionsToWords.MillionsSplit((int)price);
         string cents = ((int)(price * 100 % 100)).ToString();
         return $"{euros} € {cents} ct.";
     }

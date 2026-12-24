@@ -1,7 +1,6 @@
 ﻿using Application.Interfaces;
 using Application.MappingProfiles;
 using Application.Models;
-using BillerContracts.Enums;
 using BillerContracts.Requests.Customer;
 using Domain.Entities;
 using Domain.Exceptions;
@@ -36,12 +35,9 @@ public class CustomerService : ICustomerService
         return customerEntities.Select(c => c.ToModel()).ToList();
     }
 
-    public async Task<(IEnumerable<CustomerModel> Customers, int TotalCount, int Page)> Get(CustomerGetRequest? query)
+    public async Task<(IEnumerable<CustomerModel> Customers, int TotalCount, int Page)> Get(CustomerGetRequest query)
     {
-        int page = query?.Page ?? 1;
-        var pageSize = query?.PageSize ?? PageSize.p25;
-
-        var (customerEntities, totalCount, returnedPage) = await _customerRepository.Get(query?.SellerId, page, (int)pageSize);
+        var (customerEntities, totalCount, returnedPage) = await _customerRepository.Get(query.SellerId, query.Page, (int)query.PageSize);
 
         return (customerEntities.Select(c => c.ToModel()), totalCount, returnedPage);
     }

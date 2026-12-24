@@ -1,5 +1,5 @@
 ﻿using BillerContracts.Requests.User;
-using AwesomeAssertions;
+using FluentValidation.TestHelper;
 using Validators.User;
 
 namespace xUnitTests.Validators.User;
@@ -22,10 +22,10 @@ public class UserUpdateValidatorTest
         var request = ValidRequest();
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     public static IEnumerable<TheoryDataRow<Action<UserUpdateRequest>, string>> GetEmptyRequiredFieldTestData()
@@ -44,11 +44,10 @@ public class UserUpdateValidatorTest
         clearField(request);
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName);
+        validationResult.ShouldHaveValidationErrorFor(propertyName).Only();
     }
 
     public static IEnumerable<TheoryDataRow<Action<UserUpdateRequest>, string, string>> GetPdfTextFieldTestData()
@@ -66,12 +65,12 @@ public class UserUpdateValidatorTest
         setField(request);
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName &&
-            e.ErrorMessage == $"Please use only characters the invoice PDF can show in {displayName}. Can't show: 🐉 (U+1F409)");
+        validationResult.ShouldHaveValidationErrorFor(propertyName)
+            .WithErrorMessage($"Please use only characters the invoice PDF can show in {displayName}. Can't show: 🐉 (U+1F409)")
+            .Only();
     }
 
     [Fact]
@@ -82,9 +81,9 @@ public class UserUpdateValidatorTest
         request.Name = "Ąžuolų šėtra €5";
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 }

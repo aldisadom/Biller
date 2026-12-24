@@ -1,9 +1,5 @@
 ﻿namespace Application.Helpers.NumberToWords;
 
-public interface INumberToWords : IMillionsToWords, IThousandsToWords, IHundredsToWords, ITensToWords, IOnesToWords
-{
-}
-
 public interface IOnesToWords
 {
     public string OnesSplit(int number, bool hasBefore);

@@ -1,5 +1,6 @@
 using BillerContracts.Requests.Item;
 using AwesomeAssertions;
+using FluentValidation.TestHelper;
 using Validators;
 using Validators.Item;
 
@@ -16,10 +17,10 @@ public class ItemGetValidatorTest
         var request = new ItemGetRequest();
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
         _validator.Should().BeAssignableTo<PagedRequestValidator<ItemGetRequest>>();
     }
 
@@ -30,10 +31,10 @@ public class ItemGetValidatorTest
         var request = new ItemGetRequest { SellerId = Guid.NewGuid(), CustomerId = Guid.NewGuid() };
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
@@ -43,11 +44,12 @@ public class ItemGetValidatorTest
         var request = new ItemGetRequest { CustomerId = Guid.Empty };
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.Errors.Should().ContainSingle(e => e.PropertyName == nameof(request.CustomerId))
-            .Which.ErrorMessage.Should().Be("Please specify valid customer Id");
+        validationResult.ShouldHaveValidationErrorFor(r => r.CustomerId)
+            .WithErrorMessage("Please specify valid customer Id")
+            .Only();
     }
 
     [Fact]
@@ -57,10 +59,11 @@ public class ItemGetValidatorTest
         var request = new ItemGetRequest { SellerId = Guid.Empty };
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.Errors.Should().ContainSingle(e => e.PropertyName == nameof(request.SellerId))
-            .Which.ErrorMessage.Should().Be("Please specify valid seller Id");
+        validationResult.ShouldHaveValidationErrorFor(r => r.SellerId)
+            .WithErrorMessage("Please specify valid seller Id")
+            .Only();
     }
 }

@@ -1,7 +1,6 @@
 ﻿using Application.Interfaces;
 using Application.MappingProfiles;
 using Application.Models;
-using BillerContracts.Enums;
 using BillerContracts.Requests.Item;
 using Domain.Entities;
 using Domain.Exceptions;
@@ -41,12 +40,9 @@ public class ItemService : IItemService
         return versions.Select(v => v.ToModel());
     }
 
-    public async Task<(IEnumerable<ItemModel> Items, int TotalCount, int Page)> Get(ItemGetRequest? query)
+    public async Task<(IEnumerable<ItemModel> Items, int TotalCount, int Page)> Get(ItemGetRequest query)
     {
-        int page = query?.Page ?? 1;
-        var pageSize = query?.PageSize ?? PageSize.p25;
-
-        var (itemEntities, totalCount, returnedPage) = await _itemRepository.Get(query?.SellerId, query?.CustomerId, page, (int)pageSize);
+        var (itemEntities, totalCount, returnedPage) = await _itemRepository.Get(query.SellerId, query.CustomerId, query.Page, (int)query.PageSize);
 
         return (itemEntities.Select(i => i.ToModel()), totalCount, returnedPage);
     }

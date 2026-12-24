@@ -1,7 +1,6 @@
 ﻿using Application.Interfaces;
 using Application.MappingProfiles;
 using Application.Models;
-using BillerContracts.Enums;
 using BillerContracts.Requests.Seller;
 using Domain.Entities;
 using Domain.Exceptions;
@@ -34,12 +33,9 @@ public class SellerService : ISellerService
         return sellerEntities.Select(s => s.ToModel()).ToList();
     }
 
-    public async Task<(IEnumerable<SellerModel> Sellers, int TotalCount, int Page)> Get(SellerGetRequest? query)
+    public async Task<(IEnumerable<SellerModel> Sellers, int TotalCount, int Page)> Get(SellerGetRequest query)
     {
-        int page = query?.Page ?? 1;
-        var pageSize = query?.PageSize ?? PageSize.p25;
-
-        var (sellerEntities, totalCount, returnedPage) = await _sellerRepository.Get(query?.UserId, page, (int)pageSize);
+        var (sellerEntities, totalCount, returnedPage) = await _sellerRepository.Get(query.UserId, query.Page, (int)query.PageSize);
 
         return (sellerEntities.Select(s => s.ToModel()), totalCount, returnedPage);
     }

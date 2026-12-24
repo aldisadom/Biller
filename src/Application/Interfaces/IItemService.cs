@@ -7,7 +7,7 @@ public interface IItemService
 {
     Task<Guid> Add(ItemModel item);
     Task Delete(Guid id);
-    Task<(IEnumerable<ItemModel> Items, int TotalCount, int Page)> Get(ItemGetRequest? query);
+    Task<(IEnumerable<ItemModel> Items, int TotalCount, int Page)> Get(ItemGetRequest query);
     Task CheckForCustomer(List<Guid> ids, Guid customerId);
     Task<ItemModel> Get(Guid id, int? version);
     Task<IEnumerable<ItemVersionModel>> GetVersions(Guid id, Guid? customerId);

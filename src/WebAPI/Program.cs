@@ -26,7 +26,7 @@ public class Program
             })
             .ConfigureApiBehaviorOptions(options =>
             {
-                options.InvalidModelStateResponseFactory = ModelStateErrors.ToErrorResponse;
+                options.InvalidModelStateResponseFactory = ModelStateErrors.ThrowValidationException;
             });
 
         builder.Services

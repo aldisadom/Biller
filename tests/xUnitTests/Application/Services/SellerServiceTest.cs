@@ -140,18 +140,17 @@ public class SellerServiceTest
         _sellerRepositoryMock.Verify(m => m.Get(id), Times.Once());
     }
 
-    public static IEnumerable<TheoryDataRow<SellerGetRequest?, Guid?, int, int>> GetQueryTestData()
+    public static IEnumerable<TheoryDataRow<SellerGetRequest, Guid?, int, int>> GetQueryTestData()
     {
         Guid userId = Guid.NewGuid();
 
-        yield return new(null, null, 1, 25) { Label = "no query reads the first 25 sellers of all users" };
         yield return new(new SellerGetRequest(), null, 1, 25) { Label = "empty query reads the first 25 sellers of all users" };
         yield return new(new SellerGetRequest { UserId = userId, Page = 2, PageSize = PageSize.p50 }, userId, 2, 50) { Label = "user filter and paging are passed to the repository" };
     }
 
     [Theory]
     [MemberData(nameof(GetQueryTestData))]
-    public async Task Get_GivenQuery_PassesFilterToRepository(SellerGetRequest? query, Guid? userId, int page, int pageSize)
+    public async Task Get_GivenQuery_PassesFilterToRepository(SellerGetRequest query, Guid? userId, int page, int pageSize)
     {
         //Arrange
         List<SellerEntity> sellerEntities = [new() { Id = Guid.NewGuid() }, new() { Id = Guid.NewGuid() }];

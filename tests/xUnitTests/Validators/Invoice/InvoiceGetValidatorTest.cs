@@ -1,7 +1,7 @@
 using BillerContracts.Requests.Invoice;
 using AwesomeAssertions;
+using FluentValidation.TestHelper;
 using Validators;
-using FluentValidation.Results;
 using Validators.Invoice;
 
 namespace xUnitTests.Validators.Invoice;
@@ -17,10 +17,10 @@ public class InvoiceGetValidatorTest
         var request = new InvoiceGetRequest();
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
         _validator.Should().BeAssignableTo<PagedRequestValidator<InvoiceGetRequest>>();
     }
 
@@ -31,10 +31,10 @@ public class InvoiceGetValidatorTest
         var request = new InvoiceGetRequest { UserId = Guid.NewGuid(), SellerId = Guid.NewGuid(), CustomerId = Guid.NewGuid() };
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     public static IEnumerable<TheoryDataRow<InvoiceGetRequest, string, string>> EmptyFilterTestData()
@@ -49,10 +49,11 @@ public class InvoiceGetValidatorTest
     public void Validate_GivenEmptyFilter_ReturnsItsMessage(InvoiceGetRequest request, string propertyName, string expectedMessage)
     {
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.Errors.Should().ContainSingle()
-            .Which.Should().Match<ValidationFailure>(e => e.PropertyName == propertyName && e.ErrorMessage == expectedMessage);
+        validationResult.ShouldHaveValidationErrorFor(propertyName)
+            .WithErrorMessage(expectedMessage)
+            .Only();
     }
 }

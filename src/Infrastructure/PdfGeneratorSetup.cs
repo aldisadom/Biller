@@ -31,9 +31,6 @@ public static class PdfGeneratorSetup
             if (string.IsNullOrEmpty(font.Path))
                 throw new ArgumentException("Font path cannot be null or empty");
 
-            if (!File.Exists(font.Path))
-                throw new FileNotFoundException($"Font file not found at path: {font.Path}");
-
             byte[] fontFile = File.ReadAllBytes(font.Path);
             HashSet<int> codePoints = FontCharacterReader.Read(fontFile, font.Path);
 

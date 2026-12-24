@@ -18,8 +18,8 @@ env:
   # Master's coverage minus 1 point, rounded down to one decimal (Infrastructure left out). A branch that
   # raises coverage raises them before its PR is opened, and sets them from the PR's CI gate line if that
   # differs; never below master's (CLAUDE.md, Conventions).
-  COVERAGE_MIN_LINE: 94.6
-  COVERAGE_MIN_BRANCH: 89.8
+  COVERAGE_MIN_LINE: 94.8
+  COVERAGE_MIN_BRANCH: 90.5
 
 jobs:
   build:
@@ -131,15 +131,8 @@ jobs:
         run: |
           dotnet restore BillioIntegrationTest.sln
           dotnet build BillioIntegrationTest.sln --configuration ${{ env.DOTNET_CONFIGURATION }} --no-restore
-          # A BillioIntegrationTest checkout whose global.json opts in to the Microsoft.Testing.Platform
-          # runner (TUnit 1.x, BIL-94) takes --report-trx; an older one still takes VSTest's --logger.
-          if grep -q '"Microsoft.Testing.Platform"' global.json 2>/dev/null; then
-            TRX="--report-trx --report-trx-filename integration-results.trx"
-          else
-            TRX="--logger trx;LogFileName=integration-results.trx"
-          fi
           dotnet test BillioIntegrationTest.sln --configuration ${{ env.DOTNET_CONFIGURATION }} --no-build \
-            $TRX --results-directory ./TestResults
+            --report-trx --report-trx-filename integration-results.trx --results-directory ./TestResults
 
       - name: Upload test results
         if: always()

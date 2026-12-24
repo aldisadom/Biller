@@ -1,34 +1,5 @@
 ﻿namespace Application.Helpers.NumberToWords;
 
-public class NumberToWordsEN : INumberToWords
-{
-    private readonly IOnesToWords _onesToWords;
-    private readonly ITensToWords _tensToWords;
-    private readonly IHundredsToWords _hundredsToWords;
-    private readonly IThousandsToWords _thousandsToWords;
-    private readonly IMillionsToWords _millionsToWords;
-
-    public NumberToWordsEN(IOnesToWords onesToWords, ITensToWords tensToWords,
-        IHundredsToWords hundredsToWords, IThousandsToWords thousandsToWords, IMillionsToWords millionsToWords)
-    {
-        _onesToWords = onesToWords;
-        _tensToWords = tensToWords;
-        _hundredsToWords = hundredsToWords;
-        _thousandsToWords = thousandsToWords;
-        _millionsToWords = millionsToWords;
-    }
-
-    public string OnesSplit(int number, bool hasBefore) => _onesToWords.OnesSplit(number, hasBefore);
-
-    public string TensSplit(int number, bool hasBefore) => _tensToWords.TensSplit(number, hasBefore);
-
-    public string HundredsSplit(int number, bool hasBefore) => _hundredsToWords.HundredsSplit(number, hasBefore);
-
-    public string ThousandsSplit(int number, bool hasBefore) => _thousandsToWords.ThousandsSplit(number, hasBefore);
-
-    public string MillionsSplit(int number) => _millionsToWords.MillionsSplit(number);
-}
-
 public class OnesToWordsEN : IOnesToWords
 {
     public string OnesSplit(int number, bool hasBefore)

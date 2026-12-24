@@ -126,17 +126,11 @@ public class InvoiceServiceTest
         _invoiceDataRepositoryMock.Verify(m => m.Get(id), Times.Once());
     }
 
-    public static IEnumerable<TheoryDataRow<InvoiceGetRequest?>> GetNoFilterQueryTestData()
-    {
-        yield return new((InvoiceGetRequest?)null) { Label = "no query returns all invoices" };
-        yield return new(new InvoiceGetRequest()) { Label = "query without filters returns all invoices" };
-    }
-
-    [Theory]
-    [MemberData(nameof(GetNoFilterQueryTestData))]
-    public async Task Get_GivenInvoicesOfOneCustomer_LoadsUserSellerAndCustomerOnce(InvoiceGetRequest? request)
+    [Fact]
+    public async Task Get_GivenInvoicesOfOneCustomer_LoadsUserSellerAndCustomerOnce()
     {
         //Arrange
+        var request = new InvoiceGetRequest();
         UserModel user = new() { Id = Guid.NewGuid() };
         SellerModel seller = new() { Id = Guid.NewGuid() };
         CustomerModel customer = new() { Id = Guid.NewGuid() };
@@ -725,23 +719,21 @@ public class InvoiceServiceTest
         _invoiceDataRepositoryMock.Verify(m => m.UpdateStatus(request.Id, InvoiceStatus.Payed), Times.Once());
     }
 
-    [Theory]
-    [InlineData(InvoiceStatus.OverDue, "Overdue status cannot be set manually", Label = "overdue cannot be set by hand, so it is rejected")]
-    [InlineData((InvoiceStatus)99, "Invalid invoice status: 99", Label = "status outside the enum is rejected")]
-    public async Task UpdateStatus_GivenInvalidStatus_ThrowsValidationException(InvoiceStatus invalidStatus, string expectedMessage)
+    [Fact]
+    public async Task UpdateStatus_GivenOverdue_ThrowsValidationException()
     {
         //Arrange
         var invoiceId = Guid.NewGuid();
-        var request = new InvoiceUpdateStatusRequest { Id = invoiceId, Status = invalidStatus };
+        var request = new InvoiceUpdateStatusRequest { Id = invoiceId, Status = InvoiceStatus.OverDue };
 
         //Act
         //Assert
         await _invoiceService.Invoking(x => x.UpdateStatus(request))
                             .Should().ThrowAsync<FluentValidation.ValidationException>()
-                            .WithMessage(expectedMessage);
+                            .WithMessage("Overdue status cannot be set manually");
 
         _invoiceDataRepositoryMock.Verify(m => m.Get(invoiceId), Times.Never());
-        _invoiceDataRepositoryMock.Verify(m => m.UpdateStatus(invoiceId, invalidStatus), Times.Never());
+        _invoiceDataRepositoryMock.Verify(m => m.UpdateStatus(invoiceId, InvoiceStatus.OverDue), Times.Never());
     }
 
     [Fact]
