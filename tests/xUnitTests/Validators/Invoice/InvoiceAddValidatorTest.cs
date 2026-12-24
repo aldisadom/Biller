@@ -1,5 +1,6 @@
 ﻿using BillerContracts.Requests.Invoice;
 using AwesomeAssertions;
+using FluentValidation.TestHelper;
 using Validators.Invoice;
 
 namespace xUnitTests.Validators.Invoice;
@@ -28,10 +29,10 @@ public class InvoiceAddValidatorTest
         var request = ValidRequest();
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     public static IEnumerable<TheoryDataRow<Action<InvoiceAddRequest>, string>> GetEmptyRequiredFieldTestData()
@@ -51,11 +52,10 @@ public class InvoiceAddValidatorTest
         clearField(request);
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName);
+        validationResult.ShouldHaveValidationErrorFor(propertyName).Only();
     }
 
     [Fact]
@@ -67,11 +67,10 @@ public class InvoiceAddValidatorTest
         request.DueDate = new DateOnly(2024, 1, 1);
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.DueDate));
+        validationResult.ShouldHaveValidationErrorFor(r => r.DueDate).Only();
     }
 
     [Fact]
@@ -83,10 +82,10 @@ public class InvoiceAddValidatorTest
         request.DueDate = new DateOnly(2024, 1, 1);
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     public static IEnumerable<TheoryDataRow<InvoiceItemRequest, string, string>> GetInvalidItemTestData()
@@ -107,11 +106,12 @@ public class InvoiceAddValidatorTest
         request.Items = [invoiceItem];
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName && e.ErrorMessage == message);
+        validationResult.ShouldHaveValidationErrorFor(propertyName)
+            .WithErrorMessage(message)
+            .Only();
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public class InvoiceAddValidatorTest
         request.Items[0].Quantity = 0;
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
         validationResult.Errors.Select(e => e.PropertyName).Should().BeEquivalentTo([nameof(request.SellerId), "Items[0].Quantity"]);
@@ -143,12 +143,12 @@ public class InvoiceAddValidatorTest
         setField(request);
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName &&
-            e.ErrorMessage == $"Please use only characters the invoice PDF can show in {displayName}. Can't show: 🐉 (U+1F409)");
+        validationResult.ShouldHaveValidationErrorFor(propertyName)
+            .WithErrorMessage($"Please use only characters the invoice PDF can show in {displayName}. Can't show: 🐉 (U+1F409)")
+            .Only();
     }
 
     [Fact]
@@ -159,10 +159,10 @@ public class InvoiceAddValidatorTest
         request.Comments = "Ąžuolų šėtra €5";
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
@@ -173,11 +173,11 @@ public class InvoiceAddValidatorTest
         request.Items = [new InvoiceItemRequest { Id = Guid.NewGuid(), Quantity = 2, Comments = "Dragon 🐉" }];
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == "Items[0].Comments" &&
-            e.ErrorMessage == "Please use only characters the invoice PDF can show in Comments. Can't show: 🐉 (U+1F409)");
+        validationResult.ShouldHaveValidationErrorFor("Items[0].Comments")
+            .WithErrorMessage("Please use only characters the invoice PDF can show in Comments. Can't show: 🐉 (U+1F409)")
+            .Only();
     }
 }

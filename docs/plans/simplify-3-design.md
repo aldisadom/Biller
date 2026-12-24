@@ -29,8 +29,10 @@ choice; the decisions (user, 2026-12-23) are under each item.
 - [x] S23 Replace Newtonsoft.Json (log text only) with System.Text.Json. Done: `ErrorChecking`
       serializes with `UnsafeRelaxedJsonEscaping`, so Lithuanian letters and quotes stay readable;
       the package is gone from `Application.csproj`. `docs/package-limits.md` doesn't name it.
-- [ ] S24 Validator tests with FluentValidation's `TestValidate` (59 places, 22 files). Skipped:
-      test churn that finds no bug.
+- [x] S24 Validator tests with FluentValidation's `TestValidate` (59 places, 22 files). Done (user):
+      `ShouldHaveValidationErrorFor(...).Only()`, so each case also fails on any other error. Emoji
+      email rows use a well-formed address, the `bool expected` theories are split in two, and the
+      "two errors" tests keep their exact list check.
 - [x] S25 Services take a non-null paged query. Done: `PagedRequest` defaults page 1 and 25 rows,
       and ASP.NET always binds a query object.
 - [ ] S26 Scripts: a shared `lib.sh` for `pick()` and the `PARENT=` one-liner. Skipped: one-liners,

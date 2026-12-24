@@ -1,5 +1,6 @@
 using BillerContracts.Requests.User;
 using AwesomeAssertions;
+using FluentValidation.TestHelper;
 using Validators;
 using Validators.User;
 
@@ -16,10 +17,10 @@ public class UserGetValidatorTest
         var request = new UserGetRequest();
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
         _validator.Should().BeAssignableTo<PagedRequestValidator<UserGetRequest>>();
     }
 }

@@ -1,6 +1,6 @@
 using BillerContracts.Enums;
 using BillerContracts.Requests.Invoice;
-using AwesomeAssertions;
+using FluentValidation.TestHelper;
 using Validators.Invoice;
 
 namespace xUnitTests.Validators.Invoice;
@@ -18,10 +18,10 @@ public class InvoiceUpdateStatusValidatorTest
         var request = new InvoiceUpdateStatusRequest { Id = Guid.NewGuid(), Status = status };
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
@@ -31,11 +31,11 @@ public class InvoiceUpdateStatusValidatorTest
         var request = new InvoiceUpdateStatusRequest { Id = Guid.NewGuid(), Status = (InvoiceStatus)99 };
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().ContainSingle(e => e.PropertyName == nameof(request.Status))
-            .Which.ErrorMessage.Should().Be("Invalid invoice status: 99");
+        validationResult.ShouldHaveValidationErrorFor(r => r.Status)
+            .WithErrorMessage("Invalid invoice status: 99")
+            .Only();
     }
 }

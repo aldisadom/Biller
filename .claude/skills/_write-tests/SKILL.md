@@ -112,8 +112,12 @@ does all three steps. `--old` must match exactly once, and the file is restored 
   `CreatedAtActionResult`, `NoContentResult`) and its value against `model.ToResponse()`, then
   `VerifyNoOtherCalls()`.
 - **Request validators** (`Validators/<Entity>`): no mocks. A `private static ValidRequest()`
-  factory, one test proving it is valid, then tests that break a single field and assert
-  `validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.Field))`.
+  factory, one test proving it is valid, then tests that break a single field. Run
+  `_validator.TestValidate(request)` (`FluentValidation.TestHelper`) and assert
+  `validationResult.ShouldNotHaveAnyValidationErrors()`, or
+  `validationResult.ShouldHaveValidationErrorFor(r => r.Field).WithErrorMessage("...").Only()`:
+  `.Only()` fails on any other error, so a row breaks exactly one rule. A case that accepts some
+  values and rejects others is two tests, not a `bool expected` parameter.
   Fields that fail the same way (required field left empty) share one theory,
   `Validate_GivenEmptyRequiredField_IsInvalid`, fed by
   `IEnumerable<TheoryDataRow<Action<TRequest>, string>>` with one labelled row per field:

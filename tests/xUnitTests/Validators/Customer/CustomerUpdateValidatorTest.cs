@@ -1,5 +1,5 @@
 ﻿using BillerContracts.Requests.Customer;
-using AwesomeAssertions;
+using FluentValidation.TestHelper;
 
 namespace xUnitTests.Validators.Customer;
 
@@ -27,10 +27,10 @@ public class CustomerUpdateValidatorTest
         var request = ValidRequest();
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     public static IEnumerable<TheoryDataRow<Action<CustomerUpdateRequest>, string>> GetEmptyRequiredFieldTestData()
@@ -54,11 +54,10 @@ public class CustomerUpdateValidatorTest
         clearField(request);
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName);
+        validationResult.ShouldHaveValidationErrorFor(propertyName).Only();
     }
 
     [Theory]
@@ -73,11 +72,10 @@ public class CustomerUpdateValidatorTest
         request.Email = email;
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.Email));
+        validationResult.ShouldHaveValidationErrorFor(r => r.Email).Only();
     }
 
     public static IEnumerable<TheoryDataRow<Action<CustomerUpdateRequest>, string, string>> GetPdfTextFieldTestData()
@@ -87,7 +85,7 @@ public class CustomerUpdateValidatorTest
         yield return new(r => r.Street = "Dragon 🐉", nameof(CustomerUpdateRequest.Street), "Street") { Label = "emoji in street is rejected and named" };
         yield return new(r => r.City = "Dragon 🐉", nameof(CustomerUpdateRequest.City), "City") { Label = "emoji in city is rejected and named" };
         yield return new(r => r.State = "Dragon 🐉", nameof(CustomerUpdateRequest.State), "State") { Label = "emoji in state is rejected and named" };
-        yield return new(r => r.Email = "Dragon 🐉", nameof(CustomerUpdateRequest.Email), "Email") { Label = "emoji in email is rejected and named" };
+        yield return new(r => r.Email = "dragon🐉@example.com", nameof(CustomerUpdateRequest.Email), "Email") { Label = "emoji in email is rejected and named" };
         yield return new(r => r.Phone = "Dragon 🐉", nameof(CustomerUpdateRequest.Phone), "Phone") { Label = "emoji in phone is rejected and named" };
     }
 
@@ -100,12 +98,12 @@ public class CustomerUpdateValidatorTest
         setField(request);
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName &&
-            e.ErrorMessage == $"Please use only characters the invoice PDF can show in {displayName}. Can't show: 🐉 (U+1F409)");
+        validationResult.ShouldHaveValidationErrorFor(propertyName)
+            .WithErrorMessage($"Please use only characters the invoice PDF can show in {displayName}. Can't show: 🐉 (U+1F409)")
+            .Only();
     }
 
     [Fact]
@@ -116,9 +114,9 @@ public class CustomerUpdateValidatorTest
         request.CompanyNumber = "Ąžuolų šėtra €5";
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 }

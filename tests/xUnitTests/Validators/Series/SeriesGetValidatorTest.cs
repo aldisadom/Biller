@@ -1,5 +1,6 @@
 ﻿using BillerContracts.Requests.Series;
 using AwesomeAssertions;
+using FluentValidation.TestHelper;
 using Validators;
 using Validators.Series;
 
@@ -16,10 +17,10 @@ public class SeriesGetValidatorTest
         var request = new SeriesGetRequest();
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
         _validator.Should().BeAssignableTo<PagedRequestValidator<SeriesGetRequest>>();
     }
 
@@ -30,10 +31,10 @@ public class SeriesGetValidatorTest
         var request = new SeriesGetRequest { SellerId = Guid.NewGuid() };
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
@@ -43,10 +44,11 @@ public class SeriesGetValidatorTest
         var request = new SeriesGetRequest { SellerId = Guid.Empty };
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.Errors.Should().ContainSingle(e => e.PropertyName == nameof(request.SellerId))
-            .Which.ErrorMessage.Should().Be("Please specify valid seller Id");
+        validationResult.ShouldHaveValidationErrorFor(r => r.SellerId)
+            .WithErrorMessage("Please specify valid seller Id")
+            .Only();
     }
 }

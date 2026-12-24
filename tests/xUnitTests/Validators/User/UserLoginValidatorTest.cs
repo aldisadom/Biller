@@ -1,5 +1,5 @@
 ﻿using BillerContracts.Requests.User;
-using AwesomeAssertions;
+using FluentValidation.TestHelper;
 using Validators.User;
 
 namespace xUnitTests.Validators.User;
@@ -21,10 +21,10 @@ public class UserLoginValidatorTest
         var request = ValidRequest();
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     public static IEnumerable<TheoryDataRow<Action<UserLoginRequest>, string>> GetEmptyRequiredFieldTestData()
@@ -42,10 +42,9 @@ public class UserLoginValidatorTest
         clearField(request);
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName);
+        validationResult.ShouldHaveValidationErrorFor(propertyName).Only();
     }
 }

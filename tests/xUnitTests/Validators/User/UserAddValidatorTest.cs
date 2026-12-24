@@ -1,5 +1,5 @@
 ﻿using BillerContracts.Requests.User;
-using AwesomeAssertions;
+using FluentValidation.TestHelper;
 using Validators.User;
 
 namespace xUnitTests.Validators.User;
@@ -23,10 +23,10 @@ public class UserAddValidatorTest
         var request = ValidRequest();
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     public static IEnumerable<TheoryDataRow<Action<UserAddRequest>, string>> GetEmptyRequiredFieldTestData()
@@ -44,11 +44,10 @@ public class UserAddValidatorTest
         clearField(request);
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName);
+        validationResult.ShouldHaveValidationErrorFor(propertyName).Only();
     }
 
     [Theory]
@@ -63,11 +62,10 @@ public class UserAddValidatorTest
         request.Email = email;
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.Email));
+        validationResult.ShouldHaveValidationErrorFor(r => r.Email).Only();
     }
 
     [Theory]
@@ -81,11 +79,10 @@ public class UserAddValidatorTest
         request.Password = password;
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.Password));
+        validationResult.ShouldHaveValidationErrorFor(r => r.Password).Only();
     }
 
     [Theory]
@@ -99,17 +96,17 @@ public class UserAddValidatorTest
         request.Password = password;
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     public static IEnumerable<TheoryDataRow<Action<UserAddRequest>, string, string>> GetPdfTextFieldTestData()
     {
         yield return new(r => r.Name = "Dragon 🐉", nameof(UserAddRequest.Name), "Name") { Label = "emoji in name is rejected and named" };
         yield return new(r => r.LastName = "Dragon 🐉", nameof(UserAddRequest.LastName), "Last Name") { Label = "emoji in last name is rejected and named" };
-        yield return new(r => r.Email = "Dragon 🐉", nameof(UserAddRequest.Email), "Email") { Label = "emoji in email is rejected and named" };
+        yield return new(r => r.Email = "drogon🐉@example.com", nameof(UserAddRequest.Email), "Email") { Label = "emoji in email is rejected and named" };
     }
 
     [Theory]
@@ -121,27 +118,12 @@ public class UserAddValidatorTest
         setField(request);
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName &&
-            e.ErrorMessage == $"Please use only characters the invoice PDF can show in {displayName}. Can't show: 🐉 (U+1F409)");
-    }
-
-    [Fact]
-    public void Validate_GivenWellFormedEmailWithCharacterThePdfCannotShow_HasOnlyThatError()
-    {
-        //Arrange
-        var request = ValidRequest();
-        request.Email = "drogon🐉@example.com";
-
-        //Act
-        var validationResult = _validator.Validate(request);
-
-        //Assert
-        validationResult.Errors.Should().ContainSingle().Which.ErrorMessage.Should()
-            .Be("Please use only characters the invoice PDF can show in Email. Can't show: 🐉 (U+1F409)");
+        validationResult.ShouldHaveValidationErrorFor(propertyName)
+            .WithErrorMessage($"Please use only characters the invoice PDF can show in {displayName}. Can't show: 🐉 (U+1F409)")
+            .Only();
     }
 
     [Fact]
@@ -152,9 +134,9 @@ public class UserAddValidatorTest
         request.Name = "Ąžuolų šėtra €5";
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 }

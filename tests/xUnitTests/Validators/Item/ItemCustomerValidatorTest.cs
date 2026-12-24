@@ -1,5 +1,5 @@
 using BillerContracts.Requests.Item;
-using AwesomeAssertions;
+using FluentValidation.TestHelper;
 using Validators.Item;
 
 namespace xUnitTests.Validators.Item;
@@ -18,10 +18,10 @@ public class ItemCustomerValidatorTest
         var request = new ItemCustomerRequest { Price = (decimal?)price };
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     [Theory]
@@ -33,10 +33,11 @@ public class ItemCustomerValidatorTest
         var request = new ItemCustomerRequest { Price = (decimal)price };
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.Errors.Should().ContainSingle(e => e.PropertyName == nameof(request.Price))
-            .Which.ErrorMessage.Should().Be("Please provide price that must be > 0");
+        validationResult.ShouldHaveValidationErrorFor(r => r.Price)
+            .WithErrorMessage("Please provide price that must be > 0")
+            .Only();
     }
 }

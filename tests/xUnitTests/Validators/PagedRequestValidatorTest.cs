@@ -1,6 +1,6 @@
 using BillerContracts.Enums;
 using BillerContracts.Requests;
-using AwesomeAssertions;
+using FluentValidation.TestHelper;
 using Validators;
 
 namespace xUnitTests.Validators;
@@ -20,10 +20,10 @@ public class PagedRequestValidatorTest
         var request = new TestPagedRequest();
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     [Theory]
@@ -39,10 +39,10 @@ public class PagedRequestValidatorTest
         var request = new TestPagedRequest { Page = page, PageSize = PageSize.p50 };
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
@@ -52,10 +52,11 @@ public class PagedRequestValidatorTest
         var request = new TestPagedRequest { PageSize = (PageSize)7 };
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.Errors.Should().ContainSingle(e => e.PropertyName == nameof(request.PageSize))
-            .Which.ErrorMessage.Should().Be("Please specify valid page size");
+        validationResult.ShouldHaveValidationErrorFor(r => r.PageSize)
+            .WithErrorMessage("Please specify valid page size")
+            .Only();
     }
 }

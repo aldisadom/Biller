@@ -1,5 +1,5 @@
 ﻿using BillerContracts.Requests.Item;
-using AwesomeAssertions;
+using FluentValidation.TestHelper;
 using Validators.Item;
 
 namespace xUnitTests.Validators.Item;
@@ -23,10 +23,10 @@ public class ItemUpdateValidatorTest
         var request = ValidRequest();
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 
     public static IEnumerable<TheoryDataRow<Action<ItemUpdateRequest>, string>> GetEmptyRequiredFieldTestData()
@@ -44,11 +44,10 @@ public class ItemUpdateValidatorTest
         clearField(request);
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName);
+        validationResult.ShouldHaveValidationErrorFor(propertyName).Only();
     }
 
     [Theory]
@@ -62,11 +61,10 @@ public class ItemUpdateValidatorTest
         request.Price = (decimal)price;
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.Price));
+        validationResult.ShouldHaveValidationErrorFor(r => r.Price).Only();
     }
 
     [Theory]
@@ -81,11 +79,10 @@ public class ItemUpdateValidatorTest
         request.Quantity = quantity;
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == nameof(request.Quantity));
+        validationResult.ShouldHaveValidationErrorFor(r => r.Quantity).Only();
     }
 
     public static IEnumerable<TheoryDataRow<Action<ItemUpdateRequest>, string, string>> GetPdfTextFieldTestData()
@@ -102,12 +99,12 @@ public class ItemUpdateValidatorTest
         setField(request);
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeFalse();
-        validationResult.Errors.Should().Contain(e => e.PropertyName == propertyName &&
-            e.ErrorMessage == $"Please use only characters the invoice PDF can show in {displayName}. Can't show: 🐉 (U+1F409)");
+        validationResult.ShouldHaveValidationErrorFor(propertyName)
+            .WithErrorMessage($"Please use only characters the invoice PDF can show in {displayName}. Can't show: 🐉 (U+1F409)")
+            .Only();
     }
 
     [Fact]
@@ -118,9 +115,9 @@ public class ItemUpdateValidatorTest
         request.Name = "Ąžuolų šėtra €5";
 
         //Act
-        var validationResult = _validator.Validate(request);
+        var validationResult = _validator.TestValidate(request);
 
         //Assert
-        validationResult.IsValid.Should().BeTrue();
+        validationResult.ShouldNotHaveAnyValidationErrors();
     }
 }
