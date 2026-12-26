@@ -489,7 +489,7 @@ public class InvoiceServiceTest
     }
 
     [Fact]
-    public async Task Update_GivenValidInvoice_KeepsStoredUserStatusSeriesAndNumberAndSavesRequestedVersions()
+    public async Task Update_GivenValidInvoice_SetsStatusCreatedKeepsStoredUserSeriesAndNumberAndSavesRequestedVersions()
     {
         //Arrange
         Guid throneId = Guid.NewGuid();
@@ -533,7 +533,7 @@ public class InvoiceServiceTest
             SeriesId = storedInvoice.SeriesId,
             SeriesName = "WF",
             InvoiceNumber = 5,
-            Status = InvoiceStatus.Send,
+            Status = InvoiceStatus.Created,
             Comments = "Winter is coming",
             CreatedDate = new DateTime(2026, 10, 1),
             DueDate = new DateTime(2026, 10, 11),
@@ -567,6 +567,74 @@ public class InvoiceServiceTest
         _sellerServiceMock.Verify(m => m.GetForUser(seller.Id, storedInvoice.UserId), Times.Once());
         _customerServiceMock.Verify(m => m.GetForSeller(customer.Id, seller.Id), Times.Once());
         _itemServiceMock.Verify(m => m.CheckForCustomer(It.Is(Ids(new[] { throneId, throneId })), customer.Id), Times.Once());
+        _invoiceDataRepositoryMock.Verify(m => m.Update(It.Is(Saved(expectedEntity))), Times.Once());
+    }
+
+    [Fact]
+    public async Task Update_GivenPayedInvoice_KeepsPayed()
+    {
+        //Arrange
+        Guid throneId = Guid.NewGuid();
+        InvoiceModel storedInvoice = new()
+        {
+            Id = Guid.NewGuid(),
+            UserId = Guid.NewGuid(),
+            SellerId = Guid.NewGuid(),
+            CustomerId = Guid.NewGuid(),
+            Status = InvoiceStatus.Payed,
+            Items = [new() { ItemId = throneId, Version = 1, Quantity = 1 }]
+        };
+
+        InvoiceModel invoiceData = new()
+        {
+            Id = storedInvoice.Id,
+            SellerId = storedInvoice.SellerId,
+            CustomerId = storedInvoice.CustomerId,
+            Status = InvoiceStatus.Created,
+            Comments = "Paid in gold dragons",
+            CreatedDate = new DateOnly(2026, 10, 1),
+            DueDate = new DateOnly(2026, 10, 11),
+            Items = [new() { ItemId = throneId, Version = 1, Quantity = 2 }]
+        };
+        SellerModel seller = new() { Id = invoiceData.SellerId };
+        CustomerModel customer = new() { Id = invoiceData.CustomerId };
+
+        InvoiceEntity expectedEntity = new()
+        {
+            Id = storedInvoice.Id,
+            UserId = storedInvoice.UserId,
+            SellerId = storedInvoice.SellerId,
+            CustomerId = storedInvoice.CustomerId,
+            Status = InvoiceStatus.Payed,
+            Comments = "Paid in gold dragons",
+            CreatedDate = new DateTime(2026, 10, 1),
+            DueDate = new DateTime(2026, 10, 11),
+            Items = [new() { ItemId = throneId, Version = 1, Quantity = 2 }]
+        };
+
+        _invoiceDataRepositoryMock.Setup(m => m.Get(storedInvoice.Id))
+            .ReturnsAsync(storedInvoice.ToEntity());
+
+        _sellerServiceMock.Setup(m => m.GetForUser(seller.Id, storedInvoice.UserId))
+            .ReturnsAsync(seller);
+
+        _customerServiceMock.Setup(m => m.GetForSeller(customer.Id, seller.Id))
+            .ReturnsAsync(customer);
+
+        _itemServiceMock.Setup(m => m.CheckForCustomer(It.Is(Ids(new[] { throneId })), customer.Id))
+            .Returns(Task.CompletedTask);
+
+        _invoiceDataRepositoryMock.Setup(m => m.Update(It.Is(Saved(expectedEntity))))
+            .Returns(Task.CompletedTask);
+
+        //Act
+        await _invoiceService.Update(invoiceData);
+
+        //Assert
+        _invoiceDataRepositoryMock.Verify(m => m.Get(storedInvoice.Id), Times.Once());
+        _sellerServiceMock.Verify(m => m.GetForUser(seller.Id, storedInvoice.UserId), Times.Once());
+        _customerServiceMock.Verify(m => m.GetForSeller(customer.Id, seller.Id), Times.Once());
+        _itemServiceMock.Verify(m => m.CheckForCustomer(It.Is(Ids(new[] { throneId })), customer.Id), Times.Once());
         _invoiceDataRepositoryMock.Verify(m => m.Update(It.Is(Saved(expectedEntity))), Times.Once());
     }
 

@@ -133,7 +133,7 @@ public class InvoiceRepository : IInvoiceRepository
     {
         string sql = @"WITH inv AS (
                             UPDATE invoices
-                            SET created_date=@CreatedDate, due_date=@DueDate, comments=@Comments
+                            SET created_date=@CreatedDate, due_date=@DueDate, comments=@Comments, status=@Status
                             WHERE id=@Id
                             RETURNING id
                         ),
@@ -154,7 +154,8 @@ public class InvoiceRepository : IInvoiceRepository
             invoice.Id,
             invoice.CreatedDate,
             invoice.DueDate,
-            invoice.Comments
+            invoice.Comments,
+            invoice.Status
         }));
     }
 
@@ -168,7 +169,7 @@ public class InvoiceRepository : IInvoiceRepository
         return await _dbConnection.ExecuteAsync(sql, new { Id = id, Status = status }) != 0;
     }
 
-    // Safe to repeat: it changes only Created and Send invoices, and nothing here sets them back.
+    // Safe to repeat: it changes only Created and Send invoices, and a second run changes nothing more.
     // The statuses are parameters, so renumbering the enum changes only C#.
     public async Task<int> MarkOverdue(DateTime today)
     {

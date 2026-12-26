@@ -133,6 +133,7 @@ Docker Compose paleidžia API su `ASPNETCORE_ENVIRONMENT=LocalDocker`, todėl nu
 Prievadai, duomenų bazės pavadinimas ir prisijungimo duomenys yra `docker-compose.yml`.
 
 Sąskaitos, kurių apmokėjimo terminas praėjo, tampa pradelstomis paleidžiant API ir kasdien 03:00 UTC.
+Redaguota sąskaita vėl tampa sukurta (Created), išskyrus apmokėtą (Payed).
 
 ## Kur kas yra
 
