@@ -57,7 +57,7 @@ nurodykite reikšmę: `openssl rand -hex 24` (tik šešioliktainiai simboliai, n
 slaptažodis patenka į prisijungimo eilutę). `BILLER_PEPPER` turi likti tokia pati, su kuria sukurti
 išsaugoti naudotojų slaptažodžiai: ją pakeitus visi išsaugoti slaptažodžiai nebetinka. Naujame
 diegime ji sugeneruojama taip pat. Diegimas, kuriame jau yra naudotojų, išlaiko veikiančios versijos
-„pipirus“: eilutę `PasswordEncryption:Pepper` iš
+„pipirus“: `Pepper` reikšmę po `PasswordEncryption` iš
 `git show <ta versija>:src/WebAPI/appsettings.Prod.json`.
 
 Jau esanti duomenų bazė išlaiko slaptažodį, su kuriuo buvo sukurta. Norėdami jį pakeisti (vieną kartą,
@@ -100,9 +100,10 @@ paleidžia senesnę versiją. Jei schema ta pati, nieko neatšaukia. Duomenys li
 laikė atšauktas rinkinys (042 atšaukimas ištrina pirkėjų kainas). Jei atšaukti nepavyksta,
 `make restore` atkurkite jos padarytą atsarginę kopiją. Į senesnę schemą negrįžkite paprastu
 `make run VERSION=`: naujesni rinkiniai liktų po senuoju API. Versija iš laikų prieš `.env`
-(žr. „Paslaptys“ aukščiau) savo failuose turi seną duomenų bazės slaptažodį: prieš grįždami į tokią,
-komanda `ALTER USER` grąžinkite duomenų bazei tą slaptažodį, kitaip jos Liquibase nepavyks ir API
-nepasileis.
+(žr. „Paslaptys“ aukščiau) savo duomenų bazės slaptažodį turi savo `docker-compose.yml`. Prieš
+grįždami į tokią, `.env` faile `BILLER_DB_PASSWORD` nustatykite į tą slaptažodį ir paleiskite abi
+„Paslapčių“ komandas, tada iškart `make rollback`: jos atšaukimo žingsnis skaito `.env`, o senesnė
+versija naudoja savąjį.
 
 ### Vietinis BillerContracts
 

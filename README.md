@@ -52,8 +52,8 @@ The database password, pgAdmin's password and the password pepper are in `.env` 
 in git. Copy `.env.example` and give each password a value: `openssl rand -hex 24` (hex only, because
 the database password goes into a connection string). `BILLER_PEPPER` must stay the value the stored
 user passwords were made with: changing it makes every stored password wrong. A new install generates
-it the same way. An install that already has users keeps the pepper of the version it runs, from the
-`PasswordEncryption:Pepper` line of `git show <that version>:src/WebAPI/appsettings.Prod.json`.
+it the same way. An install that already has users keeps the pepper of the version it runs: the
+`Pepper` value under `PasswordEncryption` in `git show <that version>:src/WebAPI/appsettings.Prod.json`.
 
 A database that already exists keeps the password it was created with. To change it (once, on the PC,
 right after creating `.env`, then deploy with `make update`):
@@ -93,8 +93,9 @@ then runs the older version. With the same schema it rolls back nothing. Data st
 rolled-back changeset held (042's rollback drops the customers' own prices). If a rollback fails,
 `make restore` the backup it took. Don't go back to an older schema with plain `make run VERSION=`:
 the newer changesets would stay under the old API. A version from before `.env` (Secrets above) has
-the old database password in its own files: before going back to one, set the database's password
-back to that one with the `ALTER USER` command, or its Liquibase fails and its API doesn't start.
+its database password in its own `docker-compose.yml`. Before going back to one, set
+`BILLER_DB_PASSWORD` in `.env` to that password and run the two Secrets commands, then
+`make rollback` right away: its rollback step reads `.env`, and the older version uses its own.
 
 ### Local BillerContracts
 
