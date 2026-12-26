@@ -43,7 +43,12 @@ Biller, the gateway pages, Kibana and Nextcloud can be opened from anywhere unde
 The server's open questions (which services go public, which provider, Kibana's login) are in
 HomeServer's `docs/plan.md` section 6.
 
-## Step 1: Biller secrets in `.env`, ports on the server only (Biller, BillerFrontEnd)
+## Step 1: Biller secrets in `.env`, ports on the server only (Biller, BillerFrontEnd) (done in code; the production passwords change when it is deployed)
+
+Done as planned, with these differences: `make update` needs no change, because compose itself stops
+when a key is missing (`${KEY:?...}`); `.gitignore` gets `.env` (it had no such line; `.dockerignore`
+already kept it out of the image); `CLAUDE.md`'s Environments note says the two settings are set
+from `.env`. The Prod settings file has no `PasswordEncryption` and no `ConnectionStrings` block.
 
 Biller:
 - `docker-compose.yml` reads `POSTGRES_PASSWORD`, `PGADMIN_DEFAULT_PASSWORD` and

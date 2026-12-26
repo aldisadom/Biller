@@ -106,6 +106,14 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
+      - name: Write the throwaway .env of the compose stack
+        run: |
+          {
+            echo "BILLER_DB_PASSWORD=ci-database-password"
+            echo "BILLER_PGADMIN_PASSWORD=ci-pgadmin-password"
+            echo "BILLER_PEPPER=ci-pepper"
+          } > .env
+
       - name: Start services
         env:
           BILLER_ENVIRONMENT: Dev
