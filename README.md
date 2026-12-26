@@ -27,6 +27,8 @@ a new package version is published and each repo's package reference is updated.
 
 ## Run
 
+Create `.env` first (see Secrets below); Compose stops and names the key when one is missing.
+
 ```sh
 docker compose up -d --build    # or: make run
 ```
@@ -40,6 +42,28 @@ docker compose up -d --build    # or: make run
 
 `make update` is for the PC the app is deployed on: it takes a backup, then deploys the newest
 version on `master` (below).
+
+The API, the database, pgAdmin and Liquibase publish their ports on `127.0.0.1` only: they answer on
+the PC itself, not on its network.
+
+### Secrets
+
+The database password, pgAdmin's password and the password pepper are in `.env` (git-ignored), never
+in git. Copy `.env.example` and give each password a value: `openssl rand -hex 24` (hex only, because
+the database password goes into a connection string). `BILLER_PEPPER` must stay the value the stored
+user passwords were made with: changing it makes every stored password wrong. A new install generates
+it the same way. An install that already has users keeps the pepper of the version it runs: the
+`Pepper` value under `PasswordEncryption` in `git show <that version>:src/WebAPI/appsettings.Prod.json`.
+
+A database that already exists keeps the password it was created with. To change it (once, on the PC,
+right after creating `.env`, then deploy with `make update`):
+
+```sh
+set -a; . ./.env; set +a
+docker exec -i billio-db psql -U postgres -v "pw=$BILLER_DB_PASSWORD" <<< "ALTER USER postgres PASSWORD :'pw'"
+```
+
+The API keeps its old connections until it is recreated, so deploy right away.
 
 ### Versions
 
@@ -68,7 +92,10 @@ running. It takes a backup, rolls back the changesets added since the older vers
 then runs the older version. With the same schema it rolls back nothing. Data stays, except what a
 rolled-back changeset held (042's rollback drops the customers' own prices). If a rollback fails,
 `make restore` the backup it took. Don't go back to an older schema with plain `make run VERSION=`:
-the newer changesets would stay under the old API.
+the newer changesets would stay under the old API. A version from before `.env` (Secrets above) has
+its database password in its own `docker-compose.yml`. Before going back to one, set
+`BILLER_DB_PASSWORD` in `.env` to that password and run the two Secrets commands, then
+`make rollback` right away: its rollback step reads `.env`, and the older version uses its own.
 
 ### Local BillerContracts
 
@@ -110,7 +137,7 @@ also tags the version (Versions).
 Docker Compose runs the API with `ASPNETCORE_ENVIRONMENT=LocalDocker`, so the settings come from
 `src/WebAPI/appsettings.json` and `src/WebAPI/appsettings.LocalDocker.json`:
 
-- `ConnectionStrings:PostgreConnection`: the database.
+- `ConnectionStrings:PostgreConnection`: the database. Compose sets it from `.env`.
 - `FontSettings`: the font files for the PDFs, each with only a `Path`. Compose mounts `./Fonts` at
   `/Fonts`. The API doesn't start when the section has no font, when a file is missing or isn't a
   readable font, when none of them holds the documents' font family (Calibri), or when they don't
@@ -119,10 +146,11 @@ Docker Compose runs the API with `ASPNETCORE_ENVIRONMENT=LocalDocker`, so the se
   other than a line break, is rejected with 400 "Validation failure" naming the character. That
   covers every string a user, customer, seller, item or series is saved with (except the password)
   and the comments of an invoice and of its lines.
-- `PasswordEncryption:Pepper`: mixed into password hashes. Changing it makes every stored password wrong.
+- `PasswordEncryption:Pepper`: mixed into password hashes. Changing it makes every stored password
+  wrong. Compose sets it from `.env`.
 - `Serilog`: logging.
 
-Ports, database name and credentials are in `docker-compose.yml`.
+Ports and the database name are in `docker-compose.yml`, the passwords in `.env`.
 
 Invoices that are past their due date become overdue when the API starts and every day at 03:00 UTC.
 Editing an invoice sets its status back to Created, except a Payed one.

@@ -138,7 +138,9 @@ Moq pinned below 4.20.0, `xunit.v3.mtp-off`, strict PDFs.
 - Environments: `docker compose` (and `make run`/`make update`) runs the API as `Prod`
   (`appsettings.Prod.json`); the test stack and CI run it as `Dev` (`appsettings.Dev.json`),
   CI through `BILLER_ENVIRONMENT=Dev docker compose up -d --build`. Change both files together
-  unless a setting is meant to differ.
+  unless a setting is meant to differ. The database password and the pepper are such a setting:
+  compose sets them from `.env` (`.env.example` lists the keys; CI writes a throwaway one), and
+  `appsettings.Prod.json` has neither. Never put a password in a committed file.
 
 ## More
 - Plans: `docs/plans/BIL-<n>-<slug>.md` (Jira project BIL), in the repo the work is in. Only plans

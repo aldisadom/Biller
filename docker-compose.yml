@@ -6,9 +6,9 @@ services:
     environment:
       POSTGRES_DB: Data
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${BILLER_DB_PASSWORD:?Set BILLER_DB_PASSWORD in .env}
     ports:
-     - "5437:5432"
+     - "127.0.0.1:5437:5432"
     volumes:
      - postgres_data:/var/lib/postgresql/data
     # Over TCP: on a new volume the image's first-time init server listens on the unix socket only,
@@ -28,10 +28,10 @@ services:
     depends_on: 
       - db
     ports:
-      - "8888:80"
+      - "127.0.0.1:8888:80"
     environment:
       PGADMIN_DEFAULT_EMAIL: postgres@postgres.com
-      PGADMIN_DEFAULT_PASSWORD: postgres
+      PGADMIN_DEFAULT_PASSWORD: ${BILLER_PGADMIN_PASSWORD:?Set BILLER_PGADMIN_PASSWORD in .env}
       PGADMIN_CONFIG_SERVER_MODE: 'False'
 
   liquibase:
@@ -48,10 +48,10 @@ services:
       - LIQUIBASE_COMMAND_CHANGELOG_FILE=/migrations/dbChangeLog.yaml
       - LIQUIBASE_COMMAND_URL=jdbc:postgresql://db:5432/Data
       - LIQUIBASE_COMMAND_USERNAME=postgres
-      - LIQUIBASE_COMMAND_PASSWORD=postgres
+      - LIQUIBASE_COMMAND_PASSWORD=${BILLER_DB_PASSWORD:?Set BILLER_DB_PASSWORD in .env}
     command: update
     ports:
-      - "8085:8080"
+      - "127.0.0.1:8085:8080"
 
   webapi:
     image: ${DOCKER_REGISTRY-}webapi    
@@ -69,13 +69,15 @@ services:
       - ASPNETCORE_ENVIRONMENT=${BILLER_ENVIRONMENT:-Prod}
       - ASPNETCORE_HTTP_PORTS=8070
       - ASPNETCORE_HTTPS_PORTS=
+      - ConnectionStrings__PostgreConnection=Host=db;Username=postgres;Password=${BILLER_DB_PASSWORD:?Set BILLER_DB_PASSWORD in .env};Database=Data
+      - PasswordEncryption__Pepper=${BILLER_PEPPER:?Set BILLER_PEPPER in .env}
     volumes:
       - ./Fonts:/Fonts
     build:
       context: .
       dockerfile: src/WebAPI/Dockerfile
     ports:
-     - "8090:8070"
+     - "127.0.0.1:8090:8070"
     networks:
      - default
      - billio_network

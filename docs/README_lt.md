@@ -30,6 +30,8 @@ tada, kai paskelbiama nauja paketo versija ir kiekvienoje repozitorijoje atnauji
 
 ## Paleidimas
 
+Pirmiausia sukurkite `.env` (žr. „Paslaptys“ žemiau); trūkstant rakto Compose sustoja ir jį įvardija.
+
 ```sh
 docker compose up -d --build    # or: make run
 ```
@@ -43,6 +45,30 @@ docker compose up -d --build    # or: make run
 
 `make update` skirta kompiuteriui, kuriame sistema įdiegta: ji padaro atsarginę kopiją, tada
 įdiegia naujausią `master` versiją (žr. toliau).
+
+API, duomenų bazė, pgAdmin ir Liquibase savo prievadus skelbia tik `127.0.0.1`: jie atsako pačiame
+kompiuteryje, o ne jo tinkle.
+
+### Paslaptys
+
+Duomenų bazės slaptažodis, pgAdmin slaptažodis ir slaptažodžių „pipirai“ (pepper) yra faile `.env`,
+kurio git neseka; niekada ne pačiame git. Nukopijuokite `.env.example` ir kiekvienam slaptažodžiui
+nurodykite reikšmę: `openssl rand -hex 24` (tik šešioliktainiai simboliai, nes duomenų bazės
+slaptažodis patenka į prisijungimo eilutę). `BILLER_PEPPER` turi likti tokia pati, su kuria sukurti
+išsaugoti naudotojų slaptažodžiai: ją pakeitus visi išsaugoti slaptažodžiai nebetinka. Naujame
+diegime ji sugeneruojama taip pat. Diegimas, kuriame jau yra naudotojų, išlaiko veikiančios versijos
+„pipirus“: `Pepper` reikšmę po `PasswordEncryption` iš
+`git show <ta versija>:src/WebAPI/appsettings.Prod.json`.
+
+Jau esanti duomenų bazė išlaiko slaptažodį, su kuriuo buvo sukurta. Norėdami jį pakeisti (vieną kartą,
+kompiuteryje, iškart sukūrę `.env`, tada įdiekite su `make update`):
+
+```sh
+set -a; . ./.env; set +a
+docker exec -i billio-db psql -U postgres -v "pw=$BILLER_DB_PASSWORD" <<< "ALTER USER postgres PASSWORD :'pw'"
+```
+
+API senus ryšius laiko, kol bus sukurtas iš naujo, todėl įdiekite iškart.
 
 ### Versijos
 
@@ -73,7 +99,11 @@ versijos. Ji padaro atsarginę kopiją, atšaukia pakeitimų rinkinius, pridėtu
 paleidžia senesnę versiją. Jei schema ta pati, nieko neatšaukia. Duomenys lieka, išskyrus tai, ką
 laikė atšauktas rinkinys (042 atšaukimas ištrina pirkėjų kainas). Jei atšaukti nepavyksta,
 `make restore` atkurkite jos padarytą atsarginę kopiją. Į senesnę schemą negrįžkite paprastu
-`make run VERSION=`: naujesni rinkiniai liktų po senuoju API.
+`make run VERSION=`: naujesni rinkiniai liktų po senuoju API. Versija iš laikų prieš `.env`
+(žr. „Paslaptys“ aukščiau) savo duomenų bazės slaptažodį turi savo `docker-compose.yml`. Prieš
+grįždami į tokią, `.env` faile `BILLER_DB_PASSWORD` nustatykite į tą slaptažodį ir paleiskite abi
+„Paslapčių“ komandas, tada iškart `make rollback`: jos atšaukimo žingsnis skaito `.env`, o senesnė
+versija naudoja savąjį.
 
 ### Vietinis BillerContracts
 
@@ -117,7 +147,7 @@ tokios nėra, iš jos master. Master šakoje paleidimas, kuriame abu praeina, da
 Docker Compose paleidžia API su `ASPNETCORE_ENVIRONMENT=LocalDocker`, todėl nustatymai imami iš
 `src/WebAPI/appsettings.json` ir `src/WebAPI/appsettings.LocalDocker.json`:
 
-- `ConnectionStrings:PostgreConnection`: duomenų bazė.
+- `ConnectionStrings:PostgreConnection`: duomenų bazė. Compose ją nustato iš `.env`.
 - `FontSettings`: PDF dokumentų šriftų failai, kiekvienas tik su `Path`. Compose prijungia `./Fonts`
   kaip `/Fonts`. API nepasileidžia, jei skiltyje nėra nė vieno šrifto, jei failo nėra arba jis nėra
   nuskaitomas šriftas, jei nė viename nėra dokumentų šrifto šeimos (Calibri) arba jei ne visuose yra
@@ -127,10 +157,10 @@ Docker Compose paleidžia API su `ASPNETCORE_ENVIRONMENT=LocalDocker`, todėl nu
   visiems tekstiniams laukams, su kuriais išsaugomas naudotojas, pirkėjas, pardavėjas, prekė ar
   serija (išskyrus slaptažodį), ir sąskaitos bei jos eilučių komentarams.
 - `PasswordEncryption:Pepper`: įmaišoma į slaptažodžių maišos reikšmes. Ją pakeitus visi išsaugoti
-  slaptažodžiai nebetinka.
+  slaptažodžiai nebetinka. Compose ją nustato iš `.env`.
 - `Serilog`: žurnalai.
 
-Prievadai, duomenų bazės pavadinimas ir prisijungimo duomenys yra `docker-compose.yml`.
+Prievadai ir duomenų bazės pavadinimas yra `docker-compose.yml`, slaptažodžiai `.env`.
 
 Sąskaitos, kurių apmokėjimo terminas praėjo, tampa pradelstomis paleidžiant API ir kasdien 03:00 UTC.
 Redaguota sąskaita vėl tampa sukurta (Created), išskyrus apmokėtą (Payed).
