@@ -49,9 +49,11 @@ the PC itself, not on its network.
 ### Secrets
 
 The database password, pgAdmin's password and the password pepper are in `.env` (git-ignored), never
-in git. Copy `.env.example` and give each key a value: `openssl rand -hex 24` (hex only, because the
-database password goes into a connection string). `BILLER_PEPPER` must stay the value the stored user
-passwords were made with: changing it makes every stored password wrong.
+in git. Copy `.env.example` and give each password a value: `openssl rand -hex 24` (hex only, because
+the database password goes into a connection string). `BILLER_PEPPER` must stay the value the stored
+user passwords were made with: changing it makes every stored password wrong. A new install generates
+it the same way. An install that already has users keeps the pepper of the version it runs, from the
+`PasswordEncryption:Pepper` line of `git show <that version>:src/WebAPI/appsettings.Prod.json`.
 
 A database that already exists keeps the password it was created with. To change it (once, on the PC,
 right after creating `.env`, then deploy with `make update`):
@@ -61,8 +63,7 @@ set -a; . ./.env; set +a
 docker exec -i billio-db psql -U postgres -v "pw=$BILLER_DB_PASSWORD" <<< "ALTER USER postgres PASSWORD :'pw'"
 ```
 
-The API keeps its old connections until it is recreated, so deploy right away. pgAdmin keeps no data
-outside its container, so a new pgAdmin password starts it fresh: add the server `db` again.
+The API keeps its old connections until it is recreated, so deploy right away.
 
 ### Versions
 
@@ -91,7 +92,9 @@ running. It takes a backup, rolls back the changesets added since the older vers
 then runs the older version. With the same schema it rolls back nothing. Data stays, except what a
 rolled-back changeset held (042's rollback drops the customers' own prices). If a rollback fails,
 `make restore` the backup it took. Don't go back to an older schema with plain `make run VERSION=`:
-the newer changesets would stay under the old API.
+the newer changesets would stay under the old API. A version from before `.env` (Secrets above) has
+the old database password in its own files: before going back to one, set the database's password
+back to that one with the `ALTER USER` command, or its Liquibase fails and its API doesn't start.
 
 ### Local BillerContracts
 

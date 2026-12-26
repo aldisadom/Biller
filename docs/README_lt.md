@@ -52,10 +52,13 @@ kompiuteryje, o ne jo tinkle.
 ### Paslaptys
 
 Duomenų bazės slaptažodis, pgAdmin slaptažodis ir slaptažodžių „pipirai“ (pepper) yra faile `.env`,
-kurio git neseka; niekada ne pačiame git. Nukopijuokite `.env.example` ir kiekvienam raktui nurodykite
-reikšmę: `openssl rand -hex 24` (tik šešioliktainiai simboliai, nes duomenų bazės slaptažodis
-patenka į prisijungimo eilutę). `BILLER_PEPPER` turi likti tokia pati, su kuria sukurti išsaugoti
-naudotojų slaptažodžiai: ją pakeitus visi išsaugoti slaptažodžiai nebetinka.
+kurio git neseka; niekada ne pačiame git. Nukopijuokite `.env.example` ir kiekvienam slaptažodžiui
+nurodykite reikšmę: `openssl rand -hex 24` (tik šešioliktainiai simboliai, nes duomenų bazės
+slaptažodis patenka į prisijungimo eilutę). `BILLER_PEPPER` turi likti tokia pati, su kuria sukurti
+išsaugoti naudotojų slaptažodžiai: ją pakeitus visi išsaugoti slaptažodžiai nebetinka. Naujame
+diegime ji sugeneruojama taip pat. Diegimas, kuriame jau yra naudotojų, išlaiko veikiančios versijos
+„pipirus“: eilutę `PasswordEncryption:Pepper` iš
+`git show <ta versija>:src/WebAPI/appsettings.Prod.json`.
 
 Jau esanti duomenų bazė išlaiko slaptažodį, su kuriuo buvo sukurta. Norėdami jį pakeisti (vieną kartą,
 kompiuteryje, iškart sukūrę `.env`, tada įdiekite su `make update`):
@@ -65,9 +68,7 @@ set -a; . ./.env; set +a
 docker exec -i billio-db psql -U postgres -v "pw=$BILLER_DB_PASSWORD" <<< "ALTER USER postgres PASSWORD :'pw'"
 ```
 
-API senus ryšius laiko, kol bus sukurtas iš naujo, todėl įdiekite iškart. pgAdmin duomenų nelaiko už
-savo konteinerio ribų, todėl naujas pgAdmin slaptažodis jį paleidžia iš naujo: vėl pridėkite
-serverį `db`.
+API senus ryšius laiko, kol bus sukurtas iš naujo, todėl įdiekite iškart.
 
 ### Versijos
 
@@ -98,7 +99,10 @@ versijos. Ji padaro atsarginę kopiją, atšaukia pakeitimų rinkinius, pridėtu
 paleidžia senesnę versiją. Jei schema ta pati, nieko neatšaukia. Duomenys lieka, išskyrus tai, ką
 laikė atšauktas rinkinys (042 atšaukimas ištrina pirkėjų kainas). Jei atšaukti nepavyksta,
 `make restore` atkurkite jos padarytą atsarginę kopiją. Į senesnę schemą negrįžkite paprastu
-`make run VERSION=`: naujesni rinkiniai liktų po senuoju API.
+`make run VERSION=`: naujesni rinkiniai liktų po senuoju API. Versija iš laikų prieš `.env`
+(žr. „Paslaptys“ aukščiau) savo failuose turi seną duomenų bazės slaptažodį: prieš grįždami į tokią,
+komanda `ALTER USER` grąžinkite duomenų bazei tą slaptažodį, kitaip jos Liquibase nepavyks ir API
+nepasileis.
 
 ### Vietinis BillerContracts
 
