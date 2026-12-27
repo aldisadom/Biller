@@ -38,14 +38,14 @@ Biller, the gateway pages, Kibana and Nextcloud can be opened from anywhere unde
 8. Until BIL-126, Billio (`billio`, `billio-api`) is behind the gateway's login, at home only, not in
    the tunnel. Anyone signed in sees every Biller user's data until BIL-126 separates them.
 9. Biller's database and pgAdmin stay protected as they are: their ports answer on the server only,
-   and pgAdmin is behind the gateway's login, at home only, never in the tunnel. pgAdmin gets no
-   sign-in of its own.
+   and pgAdmin is behind the gateway's login, at home only, never in the tunnel. pgAdmin is not
+   connected to the provider and keeps its compose settings.
 10. The server's work (gateway, provider, tunnel, the gate) is HomeServer's: its `docs/plan.md`
     section 6 holds it. This plan has only the Biller repos' steps.
 
 ## Open questions
 
-The server's open question (which services go public) is in HomeServer's `docs/plan.md` section 6.
+None in this plan. The server's are in HomeServer's `docs/plan.md` section 6.
 
 ## Step 1: Biller secrets in `.env`, ports on the server only (Biller, BillerFrontEnd) (done; Biller live since 2026-12-26 with new passwords)
 
