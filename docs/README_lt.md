@@ -145,7 +145,7 @@ tokios nėra, iš jos master. Master šakoje paleidimas, kuriame abu praeina, da
 ## Konfigūracija
 
 Docker Compose paleidžia API kaip `Prod`, todėl nustatymai imami iš `src/WebAPI/appsettings.json` ir
-`src/WebAPI/appsettings.Prod.json`. CI (`BILLER_ENVIRONMENT=Dev`) ir testinis stekas API paleidžia
+`src/WebAPI/appsettings.Prod.json`. CI (`BILLER_ENVIRONMENT=Dev`) ir laikinas testų stekas API paleidžia
 kaip `Dev`, su `src/WebAPI/appsettings.Dev.json` vietoj jo:
 
 - `ConnectionStrings:PostgreConnection`: duomenų bazė. Compose ją nustato iš `.env`.
