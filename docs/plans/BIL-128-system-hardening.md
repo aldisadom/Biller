@@ -13,12 +13,12 @@ Biller (Billio) runs on the home server next to Nextcloud, the media stack, Kiba
 pages (training, videos). Today they are reachable on the home network only, over HTTP. The goal:
 one self-hosted OpenID Connect identity provider that every service signs in through, so that
 Biller, the gateway pages, Kibana and Nextcloud can be opened from anywhere under
-`<name>.billeris.uk`. Nothing goes public before its login works.
+`<name>.<domain>`. Nothing goes public before its login works.
 
 ## Decisions (made)
 
-1. Domain `billeris.uk`, DNS at Cloudflare. Home services at `<name>.billeris.uk`, the home page at
-   `home.billeris.uk` (one wildcard certificate); `billeris.uk` itself stays free for a public
+1. Domain `<domain>`, DNS at Cloudflare. Home services at `<name>.<domain>`, the home page at
+   `home.<domain>` (one wildcard certificate); `<domain>` itself stays free for a public
    Biller later.
 2. Public access through Cloudflare Tunnel (free): no port forward, home IP not in DNS, only the
    names in the tunnel's list are public. No video streaming through it.
