@@ -78,7 +78,7 @@ merged) has the per-part scopes and the groups.
 | BillerContracts 7.0.0 | `Requests/User`: `UserAddRequest` (with `PasswordScore`, `PasswordAdvisor` in the same file), `UserLoginRequest`, `UserGetRequest`, `UserUpdateRequest` (`Id`, `Name`, `LastName`). `Responses/User`: `UserResponse` (`Id`, `Name`, `LastName`, `Email`), `UserListResponse`, `UserLoginResponse`. `SellerResponse.UserId`, `InvoiceResponse.UserId`. `IUserClient`: `Login`, `Get()`, `Get(request)`, `Get(id)`, `Add`, `Update`, `Delete`. `BaseHttpClient` sends no `Authorization` header (its `headerParameters` are unused by the clients); the clients take `IOptions<ClientsOptions>` and `IHttpClientFactory` and are registered scoped by `AddBillerClients` |
 | BillerFrontEnd | Blazor Web App, every page interactive server (`App.razor`), no sign-in. Pages `Users/Users`, `Users_add`, `Users_id`, `Users_login` (calls `Login`), `Users_update`; NavMenu "Users". `Sellers_add.razor` has a User Id box (`?userId=`). `Invoices_add.razor` has a User Id box (`?userId=`), loads the user into a field it never shows, and lists sellers with `SellerClientExtensions.GetAllForUser(userId)`. `UserResponse.ToUpdateRequest` (`Id`, `Name`, `LastName`) with its test. Compose: `ASPNETCORE_ENVIRONMENT=Prod`, port `127.0.0.1:8080`, no `.env` (`.gitignore` has no `.env` line; `.dockerignore` has). `CLAUDE.md`: "One owner" |
 | BillioIntegrationTest | TUnit chain users → sellers → customers → items → invoices. `UserTests.cs` (546 lines) adds, reads, updates, deletes and logs in users; sellers point at `UserTestDataSources.SavedUsers[email]`; `InvoiceTest.cs` keys its data `Item×Customer×Seller×User`. `TestClients`: one service provider, no token. `TestPreparation` deletes all data, users too, through the API. CI clones Biller, writes a throwaway `.env` (#41) and runs `docker compose up` |
-| HomeServer (Keycloak 26.8.4) | Realm `home` at `https://auth.billeris.uk`: access tokens 300 s, sessions 12 h idle and 24 h at most (with "Remember me" 14 and 30 days), no direct password grants. Clients: `biller-frontend` (confidential, redirect `https://billio.billeris.uk/signin-oidc`, logout `/signout-callback-oidc`, the Biller scopes optional), `claude` (client credentials, for scripts), `gateway`, `nextcloud`, `pgadmin`. Each Biller scope adds audience `biller-api` and is granted only with the realm role of its name; on the branch the groups below `billio` give the roles (`billio/admins`, `billio/sellerAdmins`: all; `billio/customerAdmins`: all but `biller.write` and `biller.sellers.readwrite`). No client for Swagger. Apache: `GatewayLogin billio 8080 billio` and `GatewayLogin billio-api 8090 billio` (`Require claim aud:gateway`, also for bearer tokens) |
+| HomeServer (Keycloak 26.8.4) | Realm `home` at `https://auth.<domain>`: access tokens 300 s, sessions 12 h idle and 24 h at most (with "Remember me" 14 and 30 days), no direct password grants. Clients: `biller-frontend` (confidential, redirect `https://billio.<domain>/signin-oidc`, logout `/signout-callback-oidc`, the Biller scopes optional), `claude` (client credentials, for scripts), `gateway`, `nextcloud`, `pgadmin`. Each Biller scope adds audience `biller-api` and is granted only with the realm role of its name; on the branch the groups below `billio` give the roles (`billio/admins`, `billio/sellerAdmins`: all; `billio/customerAdmins`: all but `biller.write` and `biller.sellers.readwrite`). No client for Swagger. Apache: `GatewayLogin billio 8080 billio` and `GatewayLogin billio-api 8090 billio` (`Require claim aud:gateway`, also for bearer tokens) |
 
 ## How a request finds its user
 
@@ -102,7 +102,7 @@ merged) has the per-part scopes and the groups.
 From the issue (the user's), with what the code adds.
 
 1. **Keycloak tokens for `biller-api`.** The API takes access tokens from realm `home`
-   (`https://auth.billeris.uk/realms/home`) whose audience is `biller-api`. `/health` stays
+   (`https://auth.<domain>/realms/home`) whose audience is `biller-api`. `/health` stays
    anonymous (compose, CI and the test stack wait on it). Everything else needs a token through
    the fallback policy, so a new controller is closed until it says otherwise. The fallback also
    applies to requests without an endpoint, so `UseSwaggerWithUI()` moves before
@@ -222,11 +222,19 @@ From the issue (the user's), with what the code adds.
     send browsers there); Dev alone sets `Auth:MetadataAddress` to the container address, where
     the API and the front end fetch the keys and the front end redeems the code. Prod has only
     `Auth:Authority`. Try first.
-14. **Containers reach `auth.billeris.uk` at home** through `extra_hosts:
-    "auth.billeris.uk:host-gateway"` on `webapi` and `frontend` (HomeServer's plan, step 3, asks
-    for it): Apache on the host answers, and no address goes into git. Check on the server.
+14. **Containers reach `auth.<domain>` at home** through `extra_hosts:
+    "${BILLER_AUTH_HOST:?…}:host-gateway"` on `webapi` and `frontend` (HomeServer's plan, step 3,
+    asks for it): Apache on the host answers, and no address goes into git. Check on the server.
 15. **Deploy the API and the front end together.** The old front end sends no token; the new one
     needs the new API.
+16. **The domain stays out of git (BIL-134).** The repos are public and don't name the home
+    server's domain, so Prod's `Auth:Authority` isn't in `appsettings.Prod.json`: compose sets
+    `Auth__Authority=${BILLER_AUTH_AUTHORITY:?…}` from `.env`, and `extra_hosts` takes
+    `BILLER_AUTH_HOST`, in Biller and in BillerFrontEnd. `.env.example` lists both keys empty. A
+    dev PC and both CIs' throwaway `.env` set them to the test realm's
+    (`http://localhost:8093/realms/biller-test`, and any host name, such as `auth.test`); the test
+    stack runs without compose and passes `Auth__Authority` itself. Plans, READMEs and comments
+    write `<domain>`.
 
 ## Dependencies
 
@@ -237,8 +245,8 @@ From the issue (the user's), with what the code adds.
     `biller.write`, the per-part scopes, roles and groups are only on that branch;
   - `biller.read` and `biller.write` dropped (answered);
   - a public client `biller-swagger`: Authorization Code with PKCE (S256), redirect
-    `https://billio-api.billeris.uk/swagger/oauth2-redirect.html`, web origin
-    `https://billio-api.billeris.uk` (Swagger calls the token endpoint from the browser), the Biller
+    `https://billio-api.<domain>/swagger/oauth2-redirect.html`, web origin
+    `https://billio-api.<domain>` (Swagger calls the token endpoint from the browser), the Biller
     scopes optional;
   - `billio-api` moved from `GatewayLogin` to `Use Gateway`, so the API checks its tokens itself
     (answered).
@@ -382,7 +390,7 @@ with a subject.
 
   | Key | Prod | Dev |
   |---|---|---|
-  | `Auth:Authority` | `https://auth.billeris.uk/realms/home` | `http://localhost:8093/realms/biller-test` |
+  | `Auth:Authority` | not in the file: `.env`'s `BILLER_AUTH_AUTHORITY` (decision 16) | `http://localhost:8093/realms/biller-test` |
   | `Auth:MetadataAddress` | | `http://keycloak:8080/realms/biller-test/.well-known/openid-configuration` |
   | `Auth:RequireHttpsMetadata` | `true` | `false` |
   | `Auth:Audience` | `biller-api` | `biller-api` |
@@ -390,7 +398,8 @@ with a subject.
 
   `PasswordEncryption` leaves `appsettings.Dev.json`.
 - `docker-compose.yml`: `PasswordEncryption__Pepper` goes; `webapi` gets `extra_hosts`
-  (decision 14). `.env.example`: `BILLER_PEPPER` goes.
+  (decision 14) and `Auth__Authority` (decision 16). `.env.example`: `BILLER_PEPPER` goes;
+  `BILLER_AUTH_AUTHORITY` and `BILLER_AUTH_HOST` come. Both CIs' throwaway `.env` get the two keys.
 - `docker-compose.ci.yml`: a `keycloak` service (`quay.io/keycloak/keycloak:26.8.4`, as
   HomeServer's; `start-dev --import-realm`, the realm file mounted at `/opt/keycloak/data/import`,
   `KC_HOSTNAME=http://localhost:8093`, `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true`, port
@@ -552,7 +561,8 @@ with a subject.
   `SellerClientExtensions.GetAll()` (was `GetAllForUser(userId)`).
 - `UserResponse.ToUpdateRequest`: `Name`, `LastName`, `Email`; its test. A test for the token
   holder's renewal and expiry.
-- Settings: Prod `Auth:Authority` `https://auth.billeris.uk/realms/home`, `Auth:ClientId`; Dev the
+- Settings: Prod `Auth:ClientId`, and `Auth:Authority` from `.env` (`BILLER_AUTH_AUTHORITY`,
+  decision 16, with `BILLER_AUTH_HOST` for `extra_hosts`); Dev the
   test realm (decision 13). `docker-compose.yml`: `ASPNETCORE_ENVIRONMENT=${BILLER_ENVIRONMENT:-Prod}`
   (was `Prod`; a dev PC's `.env` sets `BILLER_ENVIRONMENT=Dev` and the test realm's throwaway
   secret, decision 12), `Auth__ClientSecret=${BILLER_FRONTEND_CLIENT_SECRET:?…}`,
@@ -580,7 +590,7 @@ with a subject.
    with the README's command, save every invoice PDF before and after, diff: unchanged.
 5. `_pre-pr` in each repo.
 6. On the server after the deploy: link the users, each signs in and sees their own data; Swagger
-   at `https://billio-api.billeris.uk/swagger` signs in; a `claude` token gets its own empty user
+   at `https://billio-api.<domain>/swagger` signs in; a `claude` token gets its own empty user
    and sees none of the people's data.
 
 ## Out of scope
@@ -607,6 +617,7 @@ with a subject.
 6. Verification 2–4.
 7. `_pre-pr` in each repo. Merge BillerContracts, publish 8.0.0, set it in the other three. Merge
    Biller with BillioIntegrationTest, then BillerFrontEnd.
-8. Deploy: HomeServer's changes first; then on the server `BILLER_FRONTEND_CLIENT_SECRET` into the
-   front end's `.env`, `make update` in Biller (backup first) and in BillerFrontEnd right after;
+8. Deploy: HomeServer's changes first; then on the server `BILLER_AUTH_AUTHORITY` and
+   `BILLER_AUTH_HOST` into both `.env` files and `BILLER_FRONTEND_CLIENT_SECRET` into the front
+   end's, `make update` in Biller (backup first) and in BillerFrontEnd right after;
    link the users before they sign in. Verification 6.
