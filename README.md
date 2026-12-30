@@ -134,8 +134,9 @@ also tags the version (Versions).
 
 ## Configuration
 
-Docker Compose runs the API with `ASPNETCORE_ENVIRONMENT=LocalDocker`, so the settings come from
-`src/WebAPI/appsettings.json` and `src/WebAPI/appsettings.LocalDocker.json`:
+Docker Compose runs the API as `Prod`, so the settings come from `src/WebAPI/appsettings.json` and
+`src/WebAPI/appsettings.Prod.json`. CI (`BILLER_ENVIRONMENT=Dev`) and the test stack run it as
+`Dev`, with `src/WebAPI/appsettings.Dev.json` instead:
 
 - `ConnectionStrings:PostgreConnection`: the database. Compose sets it from `.env`.
 - `FontSettings`: the font files for the PDFs, each with only a `Path`. Compose mounts `./Fonts` at
