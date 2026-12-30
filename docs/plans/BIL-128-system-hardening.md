@@ -13,19 +13,21 @@ Biller (Billio) runs on the home server next to Nextcloud, the media stack, Kiba
 pages (training, videos). Today they are reachable on the home network only, over HTTP. The goal:
 one self-hosted OpenID Connect identity provider that every service signs in through, so that
 Biller, the gateway pages, Kibana and Nextcloud can be opened from anywhere under
-`*.home.billeris.uk`. Nothing goes public before its login works.
+`<name>.<domain>`. Nothing goes public before its login works.
 
 ## Decisions (made)
 
-1. Domain `billeris.uk`, DNS at Cloudflare. Home services under `*.home.billeris.uk` (one wildcard
-   certificate); `billeris.uk` itself stays free for a public Biller later.
+1. Domain `<domain>`, DNS at Cloudflare. Home services at `<name>.<domain>`, the home page at
+   `home.<domain>` (one wildcard certificate); `<domain>` itself stays free for a public
+   Biller later.
 2. Public access through Cloudflare Tunnel (free): no port forward, home IP not in DNS, only the
    names in the tunnel's list are public. No video streaming through it.
 3. Every web service needs a login through the provider, at home too. Apache (`mod_auth_openidc`)
-   does it for apps that can't do OIDC themselves; apps that can (Nextcloud, pgAdmin, Biller) use
-   the provider directly.
-4. The provider is self-hosted on the home server (`services/identity` in HomeServer). Users have
-   accounts in the provider; two-factor sign-in is required; no self-registration.
+   does it for apps that can't do OIDC themselves; apps that can (Nextcloud, Biller) use the
+   provider directly.
+4. The provider is Keycloak, self-hosted on the home server (`services/identity` in HomeServer).
+   Users have accounts in it; they sign in with a password (no authenticator app, by choice), with
+   brute-force lockout on; no self-registration.
 5. Jellyfin is not public. Existing Biller users are migrated later (not in this plan).
 6. One Jira issue, BIL-128, for all of it. The Biller repos' steps are below; the server's steps
    (domain and HTTPS, research, the provider, login on everything, the tunnel, the gate before a
@@ -33,17 +35,19 @@ Biller, the gateway pages, Kibana and Nextcloud can be opened from anywhere unde
    BIL-126.
 7. The repos, plans and Jira are public: no secrets, real addresses, tunnel token or user names in git. Secrets
    live in `.env` files on the server.
+8. Until BIL-126, Billio (`billio`, `billio-api`) is behind the gateway's login, at home only, not in
+   the tunnel. Anyone signed in sees every Biller user's data until BIL-126 separates them.
+9. Biller's database and pgAdmin stay protected as they are: their ports answer on the server only,
+   and pgAdmin is behind the gateway's login, at home only, never in the tunnel. pgAdmin is not
+   connected to the provider and keeps its compose settings.
+10. The server's work (gateway, provider, tunnel, the gate) is HomeServer's: its `docs/plan.md`
+    section 6 holds it. This plan has only the Biller repos' steps.
 
 ## Open questions
 
-1. Billio before BIL-126: put it behind Apache's login at home in the server's step 4 (anyone
-   signed in sees every Biller user's data until BIL-126 separates them)? Default in this plan: yes,
-   home only.
+None in this plan. The server's are in HomeServer's `docs/plan.md` section 6.
 
-The server's open questions (which services go public, which provider, Kibana's login) are in
-HomeServer's `docs/plan.md` section 6.
-
-## Step 1: Biller secrets in `.env`, ports on the server only (Biller, BillerFrontEnd) (done in code; the production passwords change when it is deployed)
+## Step 1: Biller secrets in `.env`, ports on the server only (Biller, BillerFrontEnd) (done; Biller live since 2026-12-26 with new passwords)
 
 Done as planned, with these differences: `make update` needs no change, because compose itself stops
 when a key is missing (`${KEY:?...}`); `.gitignore` gets `.env` (it had no such line; `.dockerignore`
@@ -73,15 +77,9 @@ BillerContracts, BillioIntegrationTest: no change (the tests use the throwaway s
 ## Step 2: the server (HomeServer, `docs/plan.md` section 6)
 
 Domain and HTTPS, the research, the provider, login on everything, the tunnel, and the gate every
-name passes before it goes public. Step 3 here waits for its step 4 (login on everything).
+name passes before it goes public. Tracked there, not here.
 
-## Step 3: pgAdmin signs in through the provider (Biller)
-
-- pgAdmin in Biller's `docker-compose.yml` signs in through the provider (`PGADMIN_CONFIG_OAUTH2_*`
-  with the `pgadmin` client, server mode on); the client secret comes from `.env`.
-- README and `docs/README_lt.md`: how to open pgAdmin.
-
-## Step 4: BIL-126 (Biller, BillerFrontEnd, BillerContracts, BillioIntegrationTest)
+## Step 3: BIL-126 (Biller, BillerFrontEnd, BillerContracts, BillioIntegrationTest)
 
 As in the issue: the API checks audience and scopes, Biller finds its user by the token's `sub`,
 the front end signs in and BillerContracts sends the token, the integration tests get tokens from a
@@ -95,8 +93,7 @@ server's gate.
   its throwaway `.env`; on the server `make update` starts with the new passwords, and the old
   password no longer opens the database.
 - Step 2: HomeServer's `docs/plan.md` section 6.
-- Step 3: pgAdmin asks for the provider's login, then opens the Billio database.
-- Step 4: BIL-126's own plan.
+- Step 3: BIL-126's own plan.
 
 ## Out of scope
 
