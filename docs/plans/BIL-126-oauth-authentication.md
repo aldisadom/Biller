@@ -17,29 +17,39 @@ The test realm's values (step 8) are throwaway, like Dev's database password.
 
 None.
 
-Answered (the user, 2026-12-28):
+Answered (the user, 2026-12-28; Swagger and scripts on 2026-12-30 and 2026-12-31):
+- **No scripts through `billio-api` for now.** Apache's `GatewayLogin` checks a `scripts/token.sh`
+  token and then removes the `Authorization: Bearer` header (HomeServer `host/apache/gateway.conf`,
+  "the app doesn't get it"), so Biller gets no token and answers 401. `billio-api` stays as it is:
+  people use Billio through the front end, which calls the API over the containers' network.
+  Letting scripts through is a later HomeServer change (Out of scope). Biller needs no code for it:
+  it already takes such a token as its person (below).
+- **Script tokens ask for the read scopes too** (HomeServer, Dependencies): `scripts/token.sh` asks
+  only for the five `biller.<part>.readwrite` scopes, and Keycloak leaves out what the person's
+  roles don't give, so a `billio/customerAdmins` person (`biller.sellers.read` only) would get no
+  sellers scope. The script also asks for the five `.read` scopes.
 - **An invoice's PDF needs the user's name.** The PDF prints "Invoiced by: {name} {last name}" from
   the user's current details, and a new person's user starts empty. `POST /invoices/generate`
   answers 400 while the user's name or last name is empty; creating and editing invoices doesn't
   need it. The front end still sends a person with an empty name to "My details" (decision 10).
-- **Scripts' tokens** (client `claude`, its service account) do the same as a person's: the
-  service account's `sub` is its own Biller user, created on its first call, with only the data it
-  makes itself. No code; the integration tests work the same way.
-- **`biller.read` and `biller.write`** go: the API checks only the ten per-part scopes, and
-  HomeServer drops the two (its branch `BIL-128-login-groups` has 12, master only these two).
+- **Scripts' tokens** (client `claude`): since HomeServer's BIL-133, Claude and scripts work as the
+  person signed in on that computer (`scripts/token.sh`, a device sign-in), with that person's
+  `sub`, groups and roles. Biller treats such a token as that person: the same user and data, and
+  only the scopes the person's roles give. No code; there are no service accounts.
+- **`biller.read` and `biller.write`** go: the API checks only the ten per-part scopes. HomeServer
+  has dropped the two (its master, 2026-12-30).
 - **Front-end tokens** (5 minutes, realm `home`; a Billio page stays open for hours): the front end
   renews the access token with the refresh token when it has under 30 seconds left; when that
   fails it signs in again (decision 10). No HomeServer change.
-- **Swagger behind Apache** (Apache checks every bearer token on `billio-api` for `aud:gateway` and
-  the groups, Swagger's tokens are for `biller-api`): HomeServer moves `billio-api` to
-  `Use Gateway`. The API checks every token itself, and only `/health` and the Swagger page answer
-  without one. This is also how it would go into the tunnel later.
+- **No Swagger in Prod**: neither the page nor its JSON. Swagger runs only in `Dev`, where it
+  signs in through the test realm (decision 11). So realm `home` needs no `biller-swagger` client.
 - **`render-page.sh`** stays and signs in through the test realm (step 8).
 
 ## Goal
 
-- People sign in to Billio and Swagger with their Keycloak account (realm `home`). Scripts send a
-  Keycloak token.
+- People sign in to Billio with their Keycloak account (realm `home`). A Keycloak token of the
+  person signed in on a computer is taken as that person, once HomeServer lets scripts reach the
+  API (later). Swagger only in `Dev`.
 - The API accepts only Keycloak access tokens for `biller-api`, and checks the controller's scope:
   `biller.<part>.read` to read, `biller.<part>.readwrite` to read and change, for sellers,
   customers, items, series and invoices. `/health` stays open.
@@ -54,8 +64,8 @@ Answered (the user, 2026-12-28):
 
 Siblings, from `sync-repos.sh` (check mode) on 2026-12-27: all `ok`, on up-to-date master:
 BillerContracts 522bfd0, BillerFrontEnd 37dd4e3, BillioIntegrationTest b775f62. All reference
-BillerContracts 7.0.0. HomeServer: master 8dc7ea6; branch `BIL-128-login-groups` (fb35b61, not
-merged) has the per-part scopes and the groups.
+BillerContracts 7.0.0. HomeServer: master 9881f55 (read again on 2026-12-30), with the groups,
+the hand-made roles and scopes, and `claude` as the signed-in person.
 
 | Where | What |
 |---|---|
@@ -78,7 +88,7 @@ merged) has the per-part scopes and the groups.
 | BillerContracts 7.0.0 | `Requests/User`: `UserAddRequest` (with `PasswordScore`, `PasswordAdvisor` in the same file), `UserLoginRequest`, `UserGetRequest`, `UserUpdateRequest` (`Id`, `Name`, `LastName`). `Responses/User`: `UserResponse` (`Id`, `Name`, `LastName`, `Email`), `UserListResponse`, `UserLoginResponse`. `SellerResponse.UserId`, `InvoiceResponse.UserId`. `IUserClient`: `Login`, `Get()`, `Get(request)`, `Get(id)`, `Add`, `Update`, `Delete`. `BaseHttpClient` sends no `Authorization` header (its `headerParameters` are unused by the clients); the clients take `IOptions<ClientsOptions>` and `IHttpClientFactory` and are registered scoped by `AddBillerClients` |
 | BillerFrontEnd | Blazor Web App, every page interactive server (`App.razor`), no sign-in. Pages `Users/Users`, `Users_add`, `Users_id`, `Users_login` (calls `Login`), `Users_update`; NavMenu "Users". `Sellers_add.razor` has a User Id box (`?userId=`). `Invoices_add.razor` has a User Id box (`?userId=`), loads the user into a field it never shows, and lists sellers with `SellerClientExtensions.GetAllForUser(userId)`. `UserResponse.ToUpdateRequest` (`Id`, `Name`, `LastName`) with its test. Compose: `ASPNETCORE_ENVIRONMENT=Prod`, port `127.0.0.1:8080`, no `.env` (`.gitignore` has no `.env` line; `.dockerignore` has). `CLAUDE.md`: "One owner" |
 | BillioIntegrationTest | TUnit chain users → sellers → customers → items → invoices. `UserTests.cs` (546 lines) adds, reads, updates, deletes and logs in users; sellers point at `UserTestDataSources.SavedUsers[email]`; `InvoiceTest.cs` keys its data `Item×Customer×Seller×User`. `TestClients`: one service provider, no token. `TestPreparation` deletes all data, users too, through the API. CI clones Biller, writes a throwaway `.env` (#41) and runs `docker compose up` |
-| HomeServer (Keycloak 26.8.4) | Realm `home` at `https://auth.<domain>`: access tokens 300 s, sessions 12 h idle and 24 h at most (with "Remember me" 14 and 30 days), no direct password grants. Clients: `biller-frontend` (confidential, redirect `https://billio.<domain>/signin-oidc`, logout `/signout-callback-oidc`, the Biller scopes optional), `claude` (client credentials, for scripts), `gateway`, `nextcloud`, `pgadmin`. Each Biller scope adds audience `biller-api` and is granted only with the realm role of its name; on the branch the groups below `billio` give the roles (`billio/admins`, `billio/sellerAdmins`: all; `billio/customerAdmins`: all but `biller.write` and `biller.sellers.readwrite`). No client for Swagger. Apache: `GatewayLogin billio 8080 billio` and `GatewayLogin billio-api 8090 billio` (`Require claim aud:gateway`, also for bearer tokens) |
+| HomeServer (Keycloak 26.8.4) | Realm `home` at `https://auth.<domain>`: access tokens 300 s, sessions 12 h idle and 24 h at most (with "Remember me" 14 and 30 days), no direct password grants. Clients (`configure.sh`, master 9881f55): `biller-frontend` (confidential, redirect `https://billio.<domain>/signin-oidc`, logout `/signout-callback-oidc`), `claude` (public, device sign-in through `scripts/token.sh`, as the person signed in on that computer; audience `gateway` and the person's groups; the script asks for the five `biller.<part>.readwrite` scopes), `gateway`, `nextcloud`, `pgadmin`. The ten realm roles `biller.<part>.read`/`readwrite` and the ten client scopes of the same names (each adds audience `biller-api`, granted only with its role, optional on `biller-frontend` and `claude`) are made by hand in the admin console (HomeServer README). Groups below `billio` give the roles (`billio/admins`, `billio/sellerAdmins`: all; `billio/customerAdmins`: all but `biller.sellers.readwrite`). No client for Swagger. Apache: `GatewayLogin billio 8080 billio` and `GatewayLogin billio-api 8090 billio` (`Require claim aud:gateway`, also for bearer tokens, then the `Authorization` header is removed before the app) |
 
 ## How a request finds its user
 
@@ -200,9 +210,13 @@ From the issue (the user's), with what the code adds.
     pages and the login page go; "My details" (`/users/me`) replaces them, and the layout sends a
     person with an empty name there once per circuit (issue: the front end asks them to fill in
     their details). A "Sign out" link ends both sessions. No hint text (ask first).
-11. **Swagger signs in with Authorization Code and PKCE** through a public client `biller-swagger`
-    that HomeServer adds: a page in the browser can't keep `biller-frontend`'s secret. The ten
-    scopes are listed in Swagger's "Authorize" dialog.
+11. **Swagger only in `Dev`** (answered, 2026-12-30). `Program.cs` calls `UseSwaggerWithUI()` only
+    when the environment is `Dev`; in Prod `/swagger` doesn't exist (the fallback policy answers
+    401 there, like any unknown path). `ConfigureSwagger()` stays unconditional, so the example
+    tests and the build don't change. In `Dev` Swagger signs in with Authorization Code and PKCE
+    through the test realm's public client `biller-swagger` (a page in the browser can't keep
+    `biller-frontend`'s secret), and the ten scopes are listed in its "Authorize" dialog. Reason:
+    Prod's API is used by Billio, not by hand, and realm `home` then needs no Swagger client.
 12. **Tests get tokens from a test realm (issue).** One realm file in Biller
     (`tests/keycloak/biller-test-realm.json`), imported by a Keycloak container on the test stack
     and in both CIs. Two test people (`tester1`, `tester2`) sign in with a password through a
@@ -239,17 +253,14 @@ From the issue (the user's), with what the code adds.
 ## Dependencies
 
 - **BIL-128** (blocker): Done.
-- **HomeServer, before Biller's deploy** (the issue puts Keycloak's setup there; which issue and
-  branch carry it is the user's call):
-  - branch `BIL-128-login-groups` merged and deployed: master has only `biller.read` and
-    `biller.write`, the per-part scopes, roles and groups are only on that branch;
-  - `biller.read` and `biller.write` dropped (answered);
-  - a public client `biller-swagger`: Authorization Code with PKCE (S256), redirect
-    `https://billio-api.<domain>/swagger/oauth2-redirect.html`, web origin
-    `https://billio-api.<domain>` (Swagger calls the token endpoint from the browser), the Biller
-    scopes optional;
-  - `billio-api` moved from `GatewayLogin` to `Use Gateway`, so the API checks its tokens itself
-    (answered).
+- **HomeServer** (the issue puts Keycloak's setup there): nothing left on its master for signing
+  in to Billio as of 2026-12-30. Not blocking the deploy: `scripts/token.sh` also asks for the
+  five `biller.<part>.read` scopes (answered); which issue carries it is the user's call. The groups
+  are merged (#32), the ten roles and scopes are made by hand in the admin console and given to
+  the groups below `billio` and to `biller-frontend` and `claude`, `biller.read` and
+  `biller.write` are gone, and `claude` works as the signed-in person (BIL-133).
+  Before the deploy, check in the admin console of the server that the roles, scopes and groups
+  are there.
 - **BIL-90** (ReOpened, invoice summary endpoints by seller) and **BIL-75** (To Do, units on item
   queries): whichever lands after this one filters its queries by the user (the `CLAUDE.md` line
   in step 7).
@@ -378,10 +389,12 @@ with a subject.
   request), and the `ClaimsPrincipal.UserId()` extension.
 - Controllers: the attributes of decision 2; every action passes `User.UserId()`.
   `HealthController`: `[AllowAnonymous]`. `UserController`: `GET me`, `PUT me`, the rest goes.
-- `StartupSwagger`: an OAuth2 security definition (Authorization Code: `{Auth:Authority}/protocol/
-  openid-connect/auth` and `/token`, the ten scopes from `BillerScopes.All`), the requirement on
-  every operation, and in `UseSwaggerWithUI` `OAuthClientId(Auth:SwaggerClientId)` and
-  `OAuthUsePkce()`. Swashbuckle 10 uses Microsoft.OpenApi 2 (security scheme references changed).
+- `StartupSwagger` (decision 11): an OAuth2 security definition (Authorization Code:
+  `{Auth:Authority}/protocol/openid-connect/auth` and `/token`, the ten scopes from
+  `BillerScopes.All`), the requirement on every operation, and in `UseSwaggerWithUI`
+  `OAuthClientId(Auth:SwaggerClientId)` and `OAuthUsePkce()`. `Program.cs` calls
+  `UseSwaggerWithUI()` only in `Dev`. Swashbuckle 10 uses Microsoft.OpenApi 2 (security scheme
+  references changed).
 - Swagger examples: remove `UserAddRequestExample`, `UserListResponseExample`,
   `UserLoginRequestExample`, `UserLoginResponseExample`; `UserUpdateRequestExample` without `Id`,
   with `Email`; `SellerAddRequestExample`, `InvoiceAddRequestExample` without `UserId`.
@@ -394,7 +407,7 @@ with a subject.
   | `Auth:MetadataAddress` | | `http://keycloak:8080/realms/biller-test/.well-known/openid-configuration` |
   | `Auth:RequireHttpsMetadata` | `true` | `false` |
   | `Auth:Audience` | `biller-api` | `biller-api` |
-  | `Auth:SwaggerClientId` | `biller-swagger` | `biller-swagger` |
+  | `Auth:SwaggerClientId` | (none: no Swagger, decision 11) | `biller-swagger` |
 
   `PasswordEncryption` leaves `appsettings.Dev.json`.
 - `docker-compose.yml`: `PasswordEncryption__Pepper` goes; `webapi` gets `extra_hosts`
@@ -432,8 +445,9 @@ with a subject.
   change accepts the read scope".
 - README and `docs/README_lt.md`: "Secrets" without the pepper, and: the server's `.env` keeps its
   `BILLER_PEPPER` line while a `make rollback` to a version before this one may be needed (its
-  compose stops without it). "Configuration": the `Auth` keys, `PasswordEncryption` goes, and the
-  `Dev` settings point at the test realm. New "Users": people sign in
+  compose stops without it). "Configuration": the `Auth` keys, `PasswordEncryption` goes, the
+  `Dev` settings point at the test realm, and Swagger runs only in `Dev` (decision 11): the
+  services table's Swagger link becomes "Swagger with `make run-dev`". New "Users": people sign in
   with their Keycloak account (HomeServer: group `billio` and a group below it); a new person gets
   an empty user and fills in "My details"; linking an existing user, on the server, before their
   first sign-in:
@@ -589,13 +603,14 @@ with a subject.
 4. A copy of production on the test stack (`make backup`, restore into it): migrate, link the users
    with the README's command, save every invoice PDF before and after, diff: unchanged.
 5. `_pre-pr` in each repo.
-6. On the server after the deploy: link the users, each signs in and sees their own data; Swagger
-   at `https://billio-api.<domain>/swagger` signs in; a `claude` token gets its own empty user
-   and sees none of the people's data.
+6. On the server after the deploy: link the users, each signs in and sees their own data;
+   `https://billio-api.<domain>/swagger` doesn't answer with the Swagger page.
 
 ## Out of scope
 
 - `billio` and `billio-api` in the tunnel (issue; HomeServer, after this).
+- Scripts through `billio-api` (answered): Apache keeps removing the bearer header there; letting
+  it through is HomeServer's, later.
 - Keycloak's clients, scopes and groups, and adding people (issue: HomeServer).
 - Deleting a Biller user, and merging the data of a person who used Billio before being linked:
   SQL by hand.
@@ -608,16 +623,15 @@ with a subject.
 
 ## Order of work
 
-1. HomeServer's changes (Dependencies) are planned there.
-2. BillerContracts step 1; publish `8.0.0-preview.<run>`.
-3. Biller step 8's realm and test stack, with a first `[Authorize]` controller, a token from the
+1. BillerContracts step 1; publish `8.0.0-preview.<run>`.
+2. Biller step 8's realm and test stack, with a first `[Authorize]` controller, a token from the
    test realm and the front end's sign-in (decisions 10 and 13): the "try first" parts.
-4. Biller steps 2–7 and 9 on the preview; build, unit tests, coverage.
-5. BillioIntegrationTest step 10 and BillerFrontEnd step 11 on the preview.
-6. Verification 2–4.
-7. `_pre-pr` in each repo. Merge BillerContracts, publish 8.0.0, set it in the other three. Merge
+3. Biller steps 2–7 and 9 on the preview; build, unit tests, coverage.
+4. BillioIntegrationTest step 10 and BillerFrontEnd step 11 on the preview.
+5. Verification 2–4.
+6. `_pre-pr` in each repo. Merge BillerContracts, publish 8.0.0, set it in the other three. Merge
    Biller with BillioIntegrationTest, then BillerFrontEnd.
-8. Deploy: HomeServer's changes first; then on the server `BILLER_AUTH_AUTHORITY` and
-   `BILLER_AUTH_HOST` into both `.env` files and `BILLER_FRONTEND_CLIENT_SECRET` into the front
-   end's, `make update` in Biller (backup first) and in BillerFrontEnd right after;
+7. Deploy: check realm `home`'s roles, scopes and groups (Dependencies); then on the server
+   `BILLER_AUTH_AUTHORITY` and `BILLER_AUTH_HOST` into both `.env` files and
+   `BILLER_FRONTEND_CLIENT_SECRET` into the front end's, `make update` in Biller (backup first) and in BillerFrontEnd right after;
    link the users before they sign in. Verification 6.
